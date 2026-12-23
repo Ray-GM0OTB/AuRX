@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AuRX Help</title>
+<style>
+  :root{--bg:#0b0f13;--panel:#11161c;--line:#232c36;--text:#e6edf3;--dim:#8b97a4;--accent:#3ee6a8;--accent2:#2bb6ff;--gold:#f2c14e;--warn:#ffb648;
+        --mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  .wrap{display:flex;height:100%}
+  nav{width:250px;flex:none;border-right:1px solid var(--line);overflow:auto;padding:18px 0;background:#0d1217}
+  nav .brand{padding:0 20px 14px;font-size:20px;font-weight:700}
+  nav .brand .au{font-family:Georgia,serif;color:var(--gold)} nav .brand .rx{color:var(--accent)}
+  nav .brand small{display:block;font:500 11.5px -apple-system,sans-serif;color:var(--dim)}
+  nav input{margin:0 16px 10px;width:calc(100% - 32px);background:#0b0f13;border:1px solid var(--line);color:var(--text);border-radius:6px;padding:6px 9px;font:13px -apple-system,sans-serif}
+  nav a{display:block;padding:4px 20px;color:#b9c5d1;text-decoration:none;font-size:13px;border-left:2px solid transparent}
+  nav a.sub{padding-left:34px;font-size:12.5px;color:var(--dim)}
+  nav a:hover{color:var(--text);background:#121820}
+  nav a.on{color:var(--accent);border-left-color:var(--accent);background:#0f1d18}
+  main{flex:1;overflow:auto;padding:28px 44px 80px;scroll-behavior:smooth}
+  .doc{max-width:860px}
+  h1{font-size:28px;margin:0 0 4px} h1 .au{font-family:Georgia,serif;color:var(--gold)} h1 .rx{color:var(--accent)}
+  h2{font-size:21px;margin:42px 0 10px;padding-top:12px;border-top:1px solid var(--line)}
+  h3{font-size:16px;margin:26px 0 6px;color:#cfe3f1}
+  p,li{color:#d3dce5} li{margin:3px 0}
+  a{color:var(--accent2)}
+  code,kbd{font:12.5px var(--mono);background:#18202a;border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+  kbd{border-bottom-width:2px}
+  table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}
+  th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--dim);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+  td:first-child{white-space:nowrap;font-weight:600}
+  .note{border-left:3px solid var(--accent2);background:#0f1a24;padding:9px 13px;border-radius:0 6px 6px 0;margin:12px 0;color:#cfe3f1}
+  .warn{border-left-color:var(--warn);background:#1f1a10}
+  .lead{color:var(--dim);font-size:15px}
+  .tag{font:11px var(--mono);border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--dim)}
+  mark{background:#3b3212;color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav id="nav">
+  <div class="brand"><span class="au">Au</span><span class="rx">RX</span> Help<small>by GM0OTB</small></div>
+  <input id="q" placeholder="Search help…" autocomplete="off">
+  <div id="toc"></div>
+</nav>
+<main id="main"><div class="doc">
+
+<h1><span class="au">Au</span><span class="rx">RX</span> user guide</h1>
+<p class="lead">AuRX is a multi-mode receiver for the SDRplay RSP1B on macOS and Windows: digital voice (DMR, D-STAR, Fusion, M17, dPMR, P25, NXDN, FreeDV), analogue (FM, AM, SSB, CW), trunking (MPT1327), data modes (RTTY, SSTV, FT8, FT4, WSPR), and maps for APRS, AIS, aircraft (ADS-B and ACARS) and MeshCore. This guide covers every part of the app.</p>
+
+<h2 id="start">Getting started</h2>
+<h3 id="start-open">Opening AuRX</h3>
+<p>Open <b>AuRX</b> from the <code>Applications</code> folder (<code>/Applications/AuRX.app</code>), Launchpad or Spotlight. The app runs a small receiver engine in the background and shows its window in Chrome's app mode. Opening AuRX again while it is running just brings the window back.</p>
+<h3 id="start-first">First run checklist</h3>
+<ol>
+  <li>Plug in the RSP1B. The source pill at the top left shows <b>RSP1B</b> when the SDR is found (or <b>Demo</b> if Demo mode is selected in Settings).</li>
+  <li>Press <b>Start</b> (top right of the tuning bar). The status pill changes to <b>Receiving</b> and the spectrum starts moving.</li>
+  <li>Choose a <b>Mode</b> from the menu in the header.</li>
+  <li>Type a frequency in the green display and press <kbd>Enter</kbd>, or click a signal in the spectrum.</li>
+  <li>Open <b>Settings</b> and set the <b>Audio output</b> (for example KT USB Audio), and your <b>Locator</b> if you want maps and distances.</li>
+</ol>
+<h3 id="start-quit">Quitting</h3>
+<p>Press <b>Quit</b> in the header (or close the window). This stops the SDR stream, the decoders and the audio cleanly.</p>
+
+<h2 id="screen">The main window</h2>
+<h3 id="screen-header">Header</h3>
+<table>
+<tr><th>Item</th><th>What it does</th></tr>
+<tr><td>AuRX by GM0OTB</td><td>Click to open the About box.</td></tr>
+<tr><td>Source pill</td><td>The SDR in use and its state (green dot = streaming).</td></tr>
+<tr><td>Decoder pill</td><td>Whether the decoder / audio player for the current mode is running.</td></tr>
+<tr><td>Mode</td><td>The receive mode. Each mode is described in <a href="#modes">Receive modes</a>.</td></tr>
+<tr><td>Status</td><td>Receiving, Stopped, scanning messages and errors.</td></tr>
+<tr><td>Decoder log</td><td>Shows or hides the raw decoder output and app messages at the bottom of the window.</td></tr>
+<tr><td>🔍 Mode ID</td><td>Signal mode analyser: listens to the tuned channel and works out what the signal is. See <a href="#modeid">Signal mode analyser</a>.</td></tr>
+<tr><td>⌁ RF ID</td><td>RF fingerprints: identifies transmitters by their key-up signature. See <a href="#rfp">RF fingerprinting</a>. A number on the button counts new key-ups since you last looked.</td></tr>
+<tr><td>Help</td><td>This guide. You can also press <kbd>F1</kbd>.</td></tr>
+<tr><td>Settings</td><td>See <a href="#settings">Settings</a>.</td></tr>
+<tr><td>Quit</td><td>Stops everything and closes AuRX.</td></tr>
+</table>
+<h3 id="screen-tuner">Tuning bar</h3>
+<ul>
+  <li><b>Frequency display</b> – click it, type a frequency in MHz (e.g. <code>439.6125</code>) and press <kbd>Enter</kbd>. <kbd>Esc</kbd> cancels. <kbd>↑</kbd>/<kbd>↓</kbd> step 12.5 kHz while it has focus. The <b>step box</b> under the step buttons sets the tuning step for everything – clicking the spectrum, scrolling, the arrow keys, the knob and Memories. It is fully variable from <b>0.1 Hz</b> to <b>1 MHz</b>: type any value and press <kbd>Enter</kbd> (<code>0.1</code>, <code>25</code>, <code>1.5k</code>, <code>8.33k</code>, <code>12.5 kHz</code>, <code>1M</code>), or use <b>◀ ▶</b>, the mouse wheel or <kbd>↑</kbd>/<kbd>↓</kbd> in the box to go through 0.1 · 0.2 · 0.5 · 1 · 2 · 5 Hz … and the usual channel steps (6.25, 8.33, 9, 12.5, 25 kHz). Type <code>auto</code> to go back to automatic: the 3.125/6.25 kHz channel raster, or 10/100 Hz in AM/SSB/CW/RTTY/SSTV/FreeDV/FT modes. Frequencies can be typed to 0.01 Hz (8 decimals in MHz); the display shows as many decimals as the step needs.</li>
+  <li>The <b>tuning knob</b> beside the step buttons works like a VFO knob: drag it round (clockwise tunes up), scroll over it, or click it and use the arrow keys (Page Up/Down = 10 steps). Each click is one step; hold <kbd>Shift</kbd> for a tenth of a step, and spin it quickly to move faster.</li>
+  <li><b>＋M</b> – saves the current frequency, mode and talkgroup / colour code / time slot as a memory. It shows ✓ when saved and "Dup" if it is already there.</li>
+  <li><b>Step buttons</b> – ±12.5 kHz and ±6.25 kHz; in AM/SSB/CW-type modes they become ±1 kHz and ±100 Hz.</li>
+  <li><b>S-meter</b> – standard S1–S9 then S9+20/+40/+60 dB, with the level in dBm. S9 = −93 dBm, 6 dB per S-unit. Calibrate it in Settings (on the noise floor of an empty channel).</li>
+  <li><b>Channel box</b> (digital voice modes) – shows the talkgroup / colour code / time slot filter; click to edit (see <a href="#dmr-filter">Filtering</a>).</li>
+  <li><b>FM box</b> (all voice modes, analogue and digital) – <b>FM-N / FM-W</b> bandwidth button (FM only) and the <b>SQL</b> squelch slider with its open/closed light. See <a href="#squelch">Squelch and volume</a>.</li>
+  <li><b>RF gain</b> – the SDR's gain, always on the front panel. <b>AGC</b> lets the SDR set it; drag the slider (or scroll over it) for a fixed gain from 0 to 60 (more = more gain), which switches AGC off. It acts at once while receiving, on an RSP and on an RTL-SDR/NESDR, and is the same setting as in Settings. Back the gain off if strong local signals cause spurious signals or a raised noise floor; turn it up for weak signals. Not used while playing an IQ recording.</li>
+  <li><b>Volume</b> – 🔊 mutes and unmutes; the slider sets the level from 0 to 150 % (above 100 % boosts quiet signals). Hidden in data-only modes, which have no audio.</li>
+  <li><b>Scan / Next</b> – start or stop the scanner and skip the channel it is holding on (<kbd>N</kbd>).</li>
+  <li><b>Decoder</b> – starts or stops the decoder for the current mode.</li>
+  <li><b>● Rec</b> – records audio or IQ (see <a href="#rec">Recording</a>).</li>
+  <li><b>Start / Stop</b> – starts or stops the SDR.</li>
+</ul>
+<h3 id="screen-spectrum">Spectrum and waterfall</h3>
+<p>Shows the band around the tuned frequency. Choose the width with <b>Span</b> at the top right of the spectrum, from 12.5 kHz up to what the receiver can do: <b>7.5 MHz</b> with an SDRplay RSP, <b>1.5 MHz</b> with an RTL-SDR or Nooelec NESDR (150 kHz is the default). Spans over 300 kHz run the SDR at a higher sample rate (it restarts for a moment, up to 10 MS/s on an RSP), which takes more computer power; go back to 300 kHz or less to return to the normal rate. When an IQ recording is playing, the span can go up to the width of the recording. Narrow spans give finer detail (a longer FFT is used), 300 kHz shows the neighbouring channels; the waterfall restarts when you change it. The green band shows the passband of the current mode (for example just above the carrier for USB). <b>Click</b> a signal to tune to it (snaps to 6.25 kHz, or 100 Hz in SSB-type modes). <b>Scroll</b> over the spectrum to step (6.25 kHz; 100 Hz in SSB-type modes, hold <kbd>Shift</kbd> for 10 Hz).</p>
+<h3 id="screen-lower">Lower panel</h3>
+<p>The panel under the spectrum changes with the mode: <b>Last heard</b> for digital voice, a decode window for CW / RTTY / FT8 / FT4 / WSPR, a picture window for SSTV, maps for APRS / AIS / MeshCore, and the FreeDV window.</p>
+<h3 id="screen-right">Right panel</h3>
+<p>Three tabs: <b>Memories</b>, <b>Scan</b> and <b>Recordings</b>.</p>
+
+<h2 id="modes">Receive modes</h2>
+<p>Choose the mode in the header. The table summarises what each mode needs; the sections below give details.</p>
+<table>
+<tr><th>Mode</th><th>Typical frequencies</th><th>Decoder</th><th>Shows</th></tr>
+<tr><td>DMR</td><td>70 cm / 2 m repeaters, PMR446 DMR</td><td>DSD-FME</td><td>Last heard with callsigns</td></tr>
+<tr><td>D-STAR</td><td>70 cm / 2 m</td><td>DSD-FME</td><td>Last heard (callsigns)</td></tr>
+<tr><td>Fusion (C4FM)</td><td>70 cm / 2 m</td><td>DSD-FME</td><td>Last heard (callsigns)</td></tr>
+<tr><td>M17</td><td>70 cm / 2 m</td><td>DSD-FME</td><td>Last heard (callsigns, CAN)</td></tr>
+<tr><td>dPMR</td><td>446.003125–446.196875 MHz</td><td>DSD-FME</td><td>Last heard (IDs)</td></tr>
+<tr><td>P25</td><td>Phase 1 C4FM, 12.5 kHz channels</td><td>DSD-FME</td><td>Last heard (IDs, talkgroup, NAC)</td></tr>
+<tr><td>NXDN48 / NXDN96</td><td>6.25 kHz (4800 bps) / 12.5 kHz (9600 bps) channels</td><td>DSD-FME</td><td>Last heard (IDs, talkgroup, RAN)</td></tr>
+<tr><td>Auto</td><td>any</td><td>DSD-FME</td><td>Auto-detects the digital mode</td></tr>
+<tr><td>FM</td><td>repeaters, PMR446, airband FM</td><td>DSD-FME analogue</td><td>Audio, squelch</td></tr>
+<tr><td>AM</td><td>airband, MW / SW broadcast</td><td>built in</td><td>Audio</td></tr>
+<tr><td>USB / LSB</td><td>HF SSB</td><td>built in</td><td>Audio</td></tr>
+<tr><td>CW</td><td>HF / VHF CW</td><td>built in</td><td>CW decode window</td></tr>
+<tr><td>RTTY</td><td>e.g. 14.080–14.099 MHz</td><td>built in</td><td>RTTY decode window</td></tr>
+<tr><td>SSTV</td><td>14.230, 7.165, 3.735 MHz USB</td><td>built in</td><td>Picture window</td></tr>
+<tr><td>APRS</td><td>144.800 MHz (UK/EU)</td><td>built in</td><td>Map, stations, packets</td></tr>
+<tr><td>FT8 / FT4 / WSPR</td><td>band menu in the window</td><td>WSJT-X jt9 / wsprd</td><td>Decode table</td></tr>
+<tr><td>MeshCore</td><td>869.618 MHz (UK/EU)</td><td>built in (LoRa)</td><td>Map, nodes, messages</td></tr>
+<tr><td>AIS</td><td>162.000 MHz (both channels)</td><td>built in</td><td>Map, ships, NMEA</td></tr>
+<tr><td>ADS-B</td><td>1090 MHz</td><td>built in</td><td>Aircraft map, list</td></tr>
+<tr><td>TETRA</td><td>380–470 MHz base stations</td><td>built in</td><td>Cell / network list (identification only)</td></tr>
+<tr><td>ACARS</td><td>131.725 / 131.525 MHz (UK/EU)</td><td>built in</td><td>Messages, aircraft map</td></tr>
+<tr><td>POCSAG</td><td>439.9875 MHz (DAPNET)</td><td>built in</td><td>Page list</td></tr>
+<tr><td>FreeDV</td><td>14.236, 7.177, 3.625 MHz USB</td><td>codec2 freedv_rx</td><td>Sync, SNR, text</td></tr>
+</table>
+
+<h3 id="dmr">DMR, D-STAR, Fusion, M17, dPMR, P25, NXDN</h3>
+<p>Digital voice is decoded by <b>DSD-FME</b>. Decoded audio plays on the audio output chosen in Settings. Each transmission appears in <b>Last heard</b> with time, mode, frequency, time slot (DMR), colour code, talkgroup or destination, callsign, name, location, ID and number of calls.</p>
+<ul>
+  <li><b>DMR callsigns</b> come from <a href="https://radioid.net" target="_blank">RadioID.net</a>. Lookups are cached; you can download the full ID database in Settings for offline use.</li>
+  <li><b>D-STAR, Fusion and M17</b> send callsigns directly. M17 also shows the channel access number (CAN).</li>
+  <li><b>dPMR</b> sends numeric IDs; the talkgroup and channel code are shown. dPMR446 channels sit on 3.125 kHz offsets, e.g. 446.103125.</li>
+  <li><b>P25</b> (APCO-25 Phase 1, conventional, 12.5 kHz C4FM) sends numeric unit IDs and talkgroups like DMR; the <b>NAC</b> (network access code) is shown in the CC column and IDs are looked up on RadioID.net. Encrypted calls and Phase 2 (TDMA) voice are not decoded. In the UK, P25 is mostly heard on amateur repeaters and some utility/business systems.</li>
+  <li><b>NXDN</b> (Icom IDAS / Kenwood NEXEDGE) comes in two widths: choose <b>NXDN48</b> for 6.25 kHz channels (4800 bps, the common one) or <b>NXDN96</b> for 12.5 kHz channels (9600 bps). It sends numeric unit IDs and talkgroups; the <b>RAN</b> (radio access number) is shown in the CC column and works with the colour-code filter. Encrypted calls are not decoded. <b>Auto</b> also finds NXDN (see <a href="#auto">Auto</a>).</li>
+  <li><b>Matched channel filter</b>: each digital mode gets a receive filter sized to its signal (DMR, P25 and D-STAR 8 kHz wide, Fusion, M17 and NXDN96 10 kHz, NXDN48 and dPMR 7 kHz) instead of the 13 kHz FM channel. Less noise reaches the demodulator: in tests a weak DMR signal gave about 3.5× fewer symbol errors, so weak and distant repeaters decode where they used to break up. The S-meter's noise floor reads about 2 dB lower in these modes.</li>
+  <li><b>AFC</b> (Settings, on by default): while DSD-FME is in sync, AuRX measures how far off frequency the transmitter is and follows it, up to ±3 kHz, so the narrow filter stays centred. Handhelds and hotspots are often 0.5–2 kHz off. The correction shows under the S-meter (e.g. <code>AFC +350 Hz</code>) and starts again when you retune. The tuned frequency shown is not changed.</li>
+  <li><b>Smooth digital voice</b> (Settings, on by default): DSD-FME hands its decoded voice back to AuRX, which plays it through a small buffer. DMR voice arrives in bursts; the buffer holds about 0.2 s at the start of each call and fills short gaps, so the audio no longer stutters between bursts (at the cost of about 0.2 s more delay). Untick it to let DSD-FME play the audio itself.</li>
+  <li>Tick <b>matching only</b> above the list to hide calls that do not match your filter.</li>
+</ul>
+<h3 id="dmr-audio">Why a call has no audio (the Audio column)</h3>
+<p>Last heard shows, for every call, whether its voice was actually decoded. Hover over a tag for the full reason.</p>
+<ul>
+  <li><b>🔊</b> – voice decoded and playing.</li>
+  <li><b>🔒 ENC</b> (or the algorithm, e.g. <b>🔒 AES-256</b>, <b>🔒 RC4 (Motorola EP)</b>) – the call is encrypted. DSD-FME still reads who is calling whom, but can't decode the voice without the key. Common on business, utility and public-service DMR. Some Hytera radios encrypt without announcing the algorithm, so a call can be encrypted without showing this tag.</li>
+  <li><b>filtered</b> – muted because it doesn't match the talkgroup / colour code / time slot filter you set for the channel.</li>
+  <li><b>squelch</b> / <b>muted</b> – the voice was decoded but your squelch (signal below its level) or the volume mute is silencing it.</li>
+  <li><b>weak</b> – the call's header got through but no voice: the signal is too weak (below about −115 dBm). Try more RF gain, AGC off, a better antenna, or check the tuning with 🔍 Mode ID.</li>
+  <li><b>no voice</b> – a good signal but no voice frames: data or signalling (for example a Capacity Plus or Tier III control channel, where the speech goes out on other frequencies), or a voice format DSD-FME can't decode.</li>
+</ul>
+<p class="note">The Audio column needs <b>Smooth digital voice</b> (Settings), which is on by default: AuRX measures the voice DSD-FME sends back for each time slot.</p>
+<h3 id="dmr-filter">Filtering talkgroups, colour codes and time slots</h3>
+<p>Click the <b>channel box</b> next to the S-meter. Enter a talkgroup (blank = any), colour code (blank = any) and time slot (both, 1 or 2), then <b>Apply</b> – or <b>Save as memory</b>. Non-matching calls are muted. Memories remember their filter.</p>
+
+<h3 id="fm">FM, AM, USB, LSB</h3>
+<ul>
+  <li><b>FM-N / FM-W</b> – narrow (12.5 kHz channels, 2.5 kHz deviation) or wide (25 kHz, 5 kHz deviation). Use wide if a station sounds loud and distorted.</li>
+  <li><b>Squelch</b> – the SQL slider mutes audio below the chosen level, shown in S-units (fully left = Off). You can also click the S-meter to set the squelch there; an orange tick marks it. It has 2 dB hysteresis and a 250 ms hang. For SSB and CW it is usually best Off.</li>
+  <li><b>AM</b> – about 10 kHz wide, for airband and broadcast.</li>
+  <li><b>USB / LSB</b> – 300–2700 Hz audio; tune in 100 Hz / 10 Hz steps. Small tuning changes move a software mixer, so there are no audio gaps.</li>
+  <li>Automatic gain keeps the audio level steady.</li>
+</ul>
+<li><b>AM (sync)</b> – a synchronous AM detector: a PLL locks to the carrier and detects coherently. On a fading HF broadcast signal it sounds cleaner than ordinary AM because noise on the quadrature arm is rejected. Use it for weak or fading shortwave AM; fall back to plain AM if it will not lock.</li>
+<div class="note">HF reception needs an HF aerial on the RSP1B; a UHF/VHF aerial will show only S1–S2 on HF.</div>
+
+<h3 id="fmbc">FM Broadcast (stereo pilot + RDS)</h3>
+<p>Wideband FM for the 87.5–108 MHz broadcast band. Pick <b>FM Broadcast</b> and the span widens automatically so the whole multiplex is captured. Audio is the mono (L+R) sum, with 50 µs de-emphasis; the <b>STEREO</b> lamp lights when a 19 kHz stereo pilot is present.</p>
+<ul>
+  <li><b>Station name</b> – the RDS programme-service name (up to 8 characters), e.g. the station's short name.</li>
+  <li><b>RadioText</b> – the longer scrolling text (now-playing, programme info); it builds up over a few seconds.</li>
+  <li><b>PI / Programme type / TP·TA</b> – the RDS programme identification code, the programme-type category (Pop Music, News…), and the traffic-programme / traffic-announcement flags.</li>
+</ul>
+<div class="note">RDS needs a reasonably strong, clean signal. On a weak station the name and text may take longer to appear or stay blank; the audio still plays.</div>
+
+<h3 id="shortwave">Shortwave (HF bands)</h3>
+<p>When you are in an HF-friendly mode (AM, AM-sync, USB, LSB, CW, RTTY) an <b>SW</b> band selector appears in the tuner bar. Pick a band and AuRX jumps to a sensible frequency and mode for it:</p>
+<ul>
+  <li><b>Broadcast metre bands</b> (120 m down to 11 m) tune to a representative frequency in <b>AM</b>. Fine-tune from there to a station.</li>
+  <li><b>Amateur bands</b> (160 m–10 m) set <b>LSB</b> below 10 MHz, <b>USB</b> above, and <b>CW</b> on 30 m, at a common part of the band.</li>
+  <li><b>Utility</b> presets include the WWV time signals (5 and 10 MHz) and an aeronautical Volmet channel.</li>
+</ul>
+<div class="note">For fading broadcast signals try <b>AM (sync)</b>. HF reception needs an HF aerial.</div>
+
+<h3 id="cw">CW</h3>
+<p>Tune so the signal sounds at about <b>700 Hz</b> (centre of the green band). The CW window shows decoded text and the speed in WPM, found automatically (it follows speed changes; the first character after a big change can be wrong). The light shows key-down. <b>Copy</b> copies the text, <b>Clear</b> empties it.</p>
+<h3 id="rtty">RTTY</h3>
+<p>Tune to the centre between the two tones (the green band). Amateur RTTY is <b>45.45 baud, 170 Hz shift</b>; 50 / 75 / 100 baud and 425 / 850 Hz shift are available, plus <b>Rev</b> to swap mark and space. Small tuning errors are corrected automatically, and nothing is printed on an empty channel. HF amateur RTTY is normally sent on LSB, so if you see nothing, try <b>Rev</b>.</p>
+<h3 id="sstv">SSTV</h3>
+<p>Tune to an SSTV frequency (USB, e.g. 14.230 MHz). Pictures start automatically from their VIS code and build line by line, with slant and tuning-error correction. Supported: Martin M1/M2, Scottie S1/S2/DX, Robot 36/72, PD50/90/120/160/180/240. Finished pictures are saved as PNG to <code>Pictures › AuRX SSTV</code>; thumbnails are shown on the right (click one to view it). <b>Open folder</b> shows them in Finder.</p>
+
+<h3 id="ft8">FT8, FT4 and WSPR</h3>
+<p>These use the <b>jt9</b> and <b>wsprd</b> decoders from WSJT-X. AuRX looks for them in <code>/Applications/wsjtx.app</code>, <code>~/Applications/wsjtx.app</code> and <code>~/wsjtx-qrz/install/wsjtx.app</code>; you can set the folder in Settings and use <b>FT8 test</b> to check them.</p>
+<ul>
+  <li>Choose a band in the window's band menu (USB dial frequencies).</li>
+  <li>Decodes appear at the end of each period (FT8 15 s, FT4 7.5 s, WSPR 2 min) with UTC, SNR, time offset, audio frequency and message. CQ calls are green. With your locator set, distances are shown.</li>
+  <li><b>CQ only</b> filters the list; <b>Clear</b> empties it.</li>
+</ul>
+<div class="note warn">Your Mac's clock must be correct to about a second (System Settings › General › Date &amp; Time › Set automatically).</div>
+
+<h3 id="aprs">APRS</h3>
+<p>Choosing APRS tunes to <b>144.800 MHz</b> if you are not already on 2 m. Positions (including compressed, Mic-E, objects and items) are plotted on the map with tracks for moving stations. The right side lists stations (click one to zoom to it) and the raw packets. <b>Fit</b> zooms to all stations; <b>Clear</b> forgets them. Stations are remembered for 7 days.</p>
+<p>The APRS demodulator runs five decoders side by side at different tone balances (so both flat and pre-emphasised transmitters decode), each with its own bit clock, uses a 10 kHz channel filter, and repairs a packet with one bad bit or two adjacent bad bits by its checksum. With <b>AFC</b> on (Settings) it also follows trackers up to ±3 kHz off frequency while their tones are on the air; the header shows the correction. Tick <b>🌐 Web</b> to add stations from APRS-IS (see <a href="#web">Internet data</a>).</p>
+<h3 id="ais">AIS</h3>
+<p>Choosing AIS tunes to <b>162.000 MHz</b>, which receives both AIS channels (161.975 and 162.025 MHz) at once. Ships are drawn as arrows pointing along their heading (diamonds when stopped), coloured by type, with names, speed, course, destination and ETA from their static reports. The <b>NMEA</b> tab shows the <code>!AIVDM</code> sentences; tick <b>UDP 10110</b> to send them to chart software such as OpenCPN on the same Mac.</p>
+<h3 id="air">Aircraft: ADS-B and ACARS</h3>
+<p>Both modes share one aircraft map. Planes are drawn pointing along their track and coloured by altitude (orange low, through green and blue, to purple above 40,000 ft), with a trail of where they have been (untick <b>Trails</b> to hide them). Click a plane, or its row on the right, for flight, ICAO address, altitude, speed, climb rate, squawk and distance from you, with a link to ADS-B Exchange or Flightradar24. Set your <b>locator</b> in Settings: it centres the map, draws 50–300 km range rings and lets positions appear from the first report. <b>Fit</b> zooms to everything on the map; <b>Clear</b> forgets it all.</p>
+<ul>
+  <li><b>ADS-B</b> tunes to <b>1090 MHz</b> and restarts the SDR at a wide sample rate (6 MS/s when the RSP offers it); switching back to another mode restores the normal rate. Decoded: callsign, position, altitude, ground speed, track, vertical rate, emergency status and squawk (from replies to radar, for aircraft already heard). The header shows aircraft heard on your radio in the last minute, how many are on the map and messages per second, then a health line: the real sample rate, the noise floor and the strongest sample in dBFS (hover it for the counts of preambles and failed checksums). A warning appears if samples are being lost, if the receiver is overloaded (turn the RF gain down) or if the level is very low (turn it up). The decoder averages each pulse over its 0.5 µs width before looking for a preamble, so it finds messages only about 6 dB over the noise. Tick <b>🌐 Web</b> to add aircraft from the internet (the adsb.lol network) around your locator; they get a dashed outline and a 🌐 badge, so you can compare what your aerial hears with what is really there. A 1090 MHz aerial with a clear view of the sky matters far more than anything else; a short vertical (about 6.9 cm) works. Planes fade after a minute without a position and disappear after five.</li>
+  <li><b>ACARS</b> tunes to <b>131.725 MHz</b>, the main European channel. Every ACARS channel within about ±70 kHz is decoded at once, so on 131.725 you also get 131.775–131.850 traffic; 131.525 is the other busy UK channel. The <b>ACARS messages</b> tab shows each message with time, channel, registration, flight, label (what kind of message it is) and the text, ↓ from aircraft and ↑ to them. When a message carries a position it is plotted as a square, and the aircraft is listed by registration either way.</li>
+</ul>
+<h3 id="sonde">Radiosondes (weather balloons)</h3>
+<p>Choosing <b>Radiosonde</b> tunes to <b>404.000 MHz</b> and decodes the telemetry that disposable weather sondes transmit as they rise. Each balloon is plotted on the map with its flight path and listed with serial number, altitude, ground speed, climb rate and distance from you; click one to follow it. <b>Fit</b> zooms to all of them, <b>Clear</b> forgets them, and they are dropped automatically a few hours after their last report.</p>
+<p>Decoded type: <b>Vaisala RS41</b> (RS41-SG/-SGP), the sonde the UK Met Office and most of Europe fly. The decoder reads each frame's own per-block checksums, so only clean data is shown and a weak signal simply gives fewer updates rather than wrong positions. The header line shows frames decoded, header hits and the signal level, with a warning when the level is too low to decode.</p>
+<p>Sondes are launched twice a day, around <b>11:15 and 23:15 UTC</b>, from Met Office and other sites, and are receivable for roughly two hours as the balloon climbs to about 30 km before it bursts. They sit anywhere in <b>400–406 MHz</b> and each launch uses a slightly different frequency, so if nothing appears, tune across the band (sites such as the SondeHub tracker list the current frequency for your nearest station). A plain vertical for the 70 cm band works well; set your <b>locator</b> in Settings so the map centres on you with range rings. This is receive-only telemetry, sent in the clear. Tick <b>🌐 Web</b> to add sondes from the <a href="https://sondehub.org" target="_blank">SondeHub</a> network around your locator (see <a href="#web">Internet data</a>) — handy for seeing what is aloft before you tune.</p>
+<h3 id="squelch">Squelch and volume</h3>
+<p>The <b>SQL</b> slider works in every voice mode. Below the squelch level the audio is muted; the light shows when it is open. It has 2 dB hysteresis and a 250 ms hang so it doesn't chatter.</p>
+<ul>
+  <li><b>Analogue modes</b> (FM, AM, SSB, CW) – the receiver's audio is muted below the level, as on any radio.</li>
+  <li><b>Digital voice</b> (DMR, D-STAR, Fusion, M17, dPMR, P25, NXDN, Auto) – the <i>decoder keeps running</i>, so weak stations still appear in Last heard with their IDs, but their speech is muted. Useful for keeping distant, broken-up repeaters quiet while you listen to the local one.</li>
+</ul>
+<p>Slide fully left (Off) to hear everything. Clicking the S-meter sets the squelch at that level. The <b>volume</b> slider and 🔊 mute act on every voice mode, are remembered between sessions, and do not affect recordings.</p>
+<h3 id="tetra">TETRA (network identification + clear traffic)</h3>
+<p>TETRA is the trunked digital radio used by emergency services and many utilities and transport operators (in the UK, Airwave on 380–400 MHz, and commercial networks around 410–430 MHz). AuRX's TETRA mode <b>identifies networks</b>: it demodulates a base station's π/4-DQPSK carrier, locks on to its synchronisation bursts and decodes the broadcast blocks that say who the cell is.</p>
+<ul>
+  <li>Tune to a base-station carrier (a continuous, 25 kHz wide signal that never drops; those are the downlinks) and select <b>TETRA</b>. Click the carrier in the waterfall to centre it; an offset of up to about ±4 kHz is corrected automatically and shown as <b>Offset</b>.</li>
+  <li>The bar shows <b>sync lock</b>, the level, <b>Fit</b> (how closely the signal matches TETRA modulation, 1 = perfect; above about 0.6 is a good signal) and the number of sync bursts decoded.</li>
+  <li>Each cell is listed with its <b>country</b> (MCC), <b>network code</b> (MNC), <b>colour code</b>, <b>location area</b> and whether <b>air-interface encryption</b> is on. Hover a row for timeslot/frame timing, the main carrier and the services the cell offers; click a row to tune back to it. The list is kept between sessions; <b>CSV</b> saves it.</li>
+  <li>Location area, encryption and services come from the system information block, which a cell sends once a multiframe (about every second); give it a few seconds.</li>
+  <li>The <b>Activity</b> column counts the signalling/traffic blocks decoded from the cell's normal bursts and shows a green ● when it is busy right now. This works on <b>any</b> cell, encrypted or not — it reflects how much the cell is carrying.</li>
+  <li>On an <b>unencrypted</b> cell, clear <b>SDS</b> (short data) text and status messages and call set-up are decoded and listed under the cell table, with the time, the cell, the message type and the sending radio's short identity (SSI). Each frame carries its own checksum, so only clean blocks are shown.</li>
+</ul>
+<p><b>No voice is decoded</b> (the TETRA voice codec is not implemented), and <b>encrypted traffic is never decrypted.</b> Most UK networks — Airwave above all — use air-interface encryption, so those show activity only; the clear-message decode applies to unencrypted cells, such as some commercial, transport or utility systems. In the UK it is an offence under the Wireless Telegraphy Act to listen to, or disclose, the content of transmissions you are not authorised to receive, so treat anything that decodes accordingly.</p>
+<h3 id="pocsag">POCSAG (pagers)</h3>
+<p>Decodes POCSAG pager transmissions, the standard used by most pagers. AuRX decodes <b>512, 1200 and 2400 baud at once</b> and in either FSK polarity, so you don't need to set either. Tune to the paging channel and press Start. Amateur radio paging (<b>DAPNET</b>) is on <b>439.9875 MHz</b>; pick it from <b>Channel</b> in the window.</p>
+<ul>
+  <li>Each page shows its time, <b>RIC</b> (the pager's address, also called the capcode), function bits <b>F</b> (0–3), baud rate and message. Click a RIC to show only that pager; the filter box also searches the text.</li>
+  <li><b>Text</b>: <i>Auto</i> picks numeric or alphanumeric from the function bits and the content (usually F0 is numeric and F3 is text). Choose <i>Alpha</i> or <i>Numeric</i> to force one. Hover over a message to see the other reading.</li>
+  <li>Up to two bit errors per codeword are corrected (shown as “2 fixed”). A codeword that can't be corrected is marked <b>damaged</b>, and that part of the text is missing. A page sent twice in a row is listed once with “×2”. Tone-only pages carry no message and can be hidden.</li>
+  <li>Pages are kept between sessions (the last 2,000). <b>CSV</b> saves the pages shown as a spreadsheet.</li>
+  <li>The Demo source has a pager transmitter on 439.9875 MHz that sends every 20 s, cycling 1200, 512 and 2400 baud.</li>
+</ul>
+<p class="note">Receiving amateur paging (DAPNET) and your own pagers is fine. In the UK it is an offence under the Wireless Telegraphy Act 2006 to use, or pass on, information from messages you are not authorised to receive. That includes commercial, hospital and emergency-service pagers. Rules are similar in many other countries.</p>
+<h3 id="mpt1327">MPT1327 (trunked radio)</h3>
+<p>MPT1327 is the analogue trunking system used across UK business radio: utilities, transport, taxis, councils and site radio, often around 160–170 MHz and 410–470 MHz. A control channel sends 1200 baud FFSK data all the time (it sounds like a constant warble). Radios ask for a call there, and the controller sends them to a free <b>traffic channel</b>, where the speech is ordinary FM.</p>
+<ol>
+  <li>Choose <b>MPT1327</b> as the mode and tune to the control channel. If you aren't sure a signal is one, press <b>🔍 Mode ID</b>: it recognises MPT1327 and offers this mode.</li>
+  <li>The bar under the panel's title shows the <b>System</b> identity, this <b>Control ch</b>'s number and the decode <b>Rate</b>. A busy control channel gives about 9.4 codewords a second; much less means a weak signal.</li>
+  <li>Call set-ups (GTC), ahoys, acknowledgements, status and short-data messages and broadcasts are listed. The Aloha messages a control channel sends all the time are only counted. A message sent more than once shows ×2, ×3. Click an ident to show only its messages, or tick <b>calls only</b>.</li>
+</ol>
+<p><b>Following calls.</b> With <b>follow calls</b> ticked, AuRX goes to the traffic channel of each speech call, then returns when the call ends: on the disconnect or clear-down message, or when the carrier has been gone for 2 seconds (your squelch decides this when it is set). Press <b>Decoder</b> to hear the audio; on the control channel the audio is muted. <b>↩ Control channel</b> leaves a call early. A call more than 600 kHz or so from the control channel needs the SDR to retune, which takes a moment, so the first syllable can be lost.</p>
+<p><b>The channel plan.</b> A GTC message gives a channel <i>number</i>; AuRX needs to know which frequency that is. Many control channels announce their own channel number, and AuRX learns the plan from that ("learned" in the bar). If not, either type the frequency of channel 0 in <b>Ch 0</b> (MHz) and pick the spacing, or press <b>CC #…</b> and enter this control channel's number, from the system's licence or another decoder. A ⚠ next to the control channel number means the plan doesn't match what the control channel says about itself.</p>
+<p>Idents are shown as <i>prefix/ident</i> (for example 032/2042). Special ones are named: ALLI (everyone), TSCI (the controller), PSTNGI (telephone gateway) and so on. The Demo source has an MPT1327 system: control channel 439.7000 MHz, with a speech call to channel 67 (439.7375 MHz) every 20 s.</p>
+<p class="note">MPT1327 isn't encrypted, but in the UK it is an offence under the Wireless Telegraphy Act 2006 to use, or pass on, information from messages you are not authorised to receive – the same rule as for pagers above.</p>
+
+<h3 id="meshcore">MeshCore</h3>
+<p>Choosing MeshCore tunes to <b>869.618 MHz</b> (UK/EU narrow: 62.5 kHz, SF8). Change SF and bandwidth in the window header if your local mesh differs. AuRX decodes the LoRa packets itself:</p>
+<ul>
+  <li><b>Nodes</b> – from adverts: name, type (companion, repeater, room server, sensor), position, hops, SNR and distance.</li>
+  <li><b>Messages</b> – the Public channel is decrypted, plus any <code>#hashtag</code> channels you add at the bottom of the panel (comma separated). Private messages stay encrypted.</li>
+  <li><b>Packets</b> – every packet heard, with route, hops, length and SNR.</li>
+</ul>
+<h3 id="freedv">FreeDV</h3>
+<p>FreeDV digital voice on HF (USB). Choose <b>700E</b> (most common), <b>700D</b> or <b>1600</b> and a band from the window. The light and SNR bar show modem sync; speech plays when synced and callsign text from the station appears in the log. If the decoder is missing, press <b>Install FreeDV decoder</b> – it opens Terminal and builds <code>freedv_rx</code> from codec2 (a minute or two; needs Homebrew and the Xcode command-line tools).</p>
+<h3 id="auto">Auto</h3>
+<p>Finds the digital voice mode for you. It works in two layers:</p>
+<ul>
+  <li><b>DSD-FME's own auto-detection</b> covers <b>DMR, D-STAR, Fusion (YSF), P25</b> (Phase 1 and 2) and X2-TDMA. These all run at 4800 baud and are recognised within a frame or two.</li>
+  <li><b>NXDN48, NXDN96, dPMR and M17</b> are not in DSD-FME's auto list (different symbol rates and sync words), so AuRX looks for them itself in the same signal. When one of their sync words repeats at the right frame rate for about a second, AuRX switches DSD-FME to that decoder. This takes 1–2 s, so the first syllables of an over can be lost.</li>
+</ul>
+<p>The detected mode is shown next to the Mode menu (e.g. <code>→ DMR</code>, <code>→ NXDN48</code>). After the signal has gone for 8 s, or when you retune, Auto goes back to looking for every mode. Choose a specific mode when you know it: decoding starts at once and nothing is missed.</p>
+
+<h2 id="spyserver">Remote receivers (SpyServer network)</h2>
+<p>AuRX can use a receiver somewhere else in the world that its owner shares with Airspy's <b>SpyServer</b> software: Airspy R2/Mini, Airspy HF+ and RTL-SDR receivers listed in the public directory at airspy.com. Everything in AuRX works on the remote signal as if the receiver were plugged in here: digital voice, Auto, the decoders, the spectrum, scanning, recording.</p>
+<ol>
+  <li>Open <b>Settings</b> and press <b>🌐 SpyServer…</b> next to SDR device.</li>
+  <li>The list shows the receivers that are on-line, nearest first (set <b>Your locator</b> in Settings for distances). It opens showing <b>every free receiver</b> (on-line with a user place available), whatever it covers. Tick <b>Only ones covering</b> to list just those that can tune to the frequency you are on, untick <b>Free only</b> to include full ones too, or type in the search box (place, owner, antenna, device). <b>Tunable</b> shows only receivers whose owner lets you tune anywhere in the range; on the others you can only tune within the band the owner has set.</li>
+  <li>Click a receiver. AuRX connects at once; the bar at the top shows its name and the data rate.</li>
+</ol>
+<p>To use a server that is not in the directory (your own, or a friend's), type its address in <b>Or connect to an address</b>, as <code>host:port</code> or <code>sdr://host:port</code> (port 5555 if you leave it out).</p>
+<p><b>Map</b>: above the list, a map shows where the receivers are – the same ones the list shows, so the filters, the search box and the Favourites view apply to it too. <span style="color:#3ee6a8">●</span> green = free, <span style="color:#6b7785">●</span> grey = full, <span style="color:#ffcf4a">★</span> = one of your favourites, and the white ring is your locator. Hover over a station for its name, or hover over a row in the list to see where that receiver is. Click a station for its details, with <b>Connect</b> and <b>☆ Add to favourites</b> buttons; its row is highlighted in the list. Untick <b>🗺 Map</b> to hide it (remembered). The map needs an internet connection (OpenStreetMap).</p>
+<p><b>Favourites</b>: click the <b>☆</b> at the start of a row to keep that receiver (it turns to a gold ★; click again to remove it). Tick <b>★ Favourites</b> to list only those, with their live status; AuRX remembers whether you last used that view. A favourite that is off-line or missing from the directory stays in the list, marked <i>not listed now</i>, and you can still click it to try. To keep a server that is not in the directory, type its address and press <b>☆ Save</b>. Favourites are stored with AuRX's settings and are kept through updates.</p>
+<ul>
+  <li><b>Internet data</b>: the server sends raw IQ samples, so this uses a lot of data. AuRX asks only for the bandwidth the span needs: at the normal 150 kHz span about 5 Mbit/s from an RTL-SDR (8-bit samples) and 6–10 Mbit/s from an Airspy or HF+ (16-bit). A 1 MHz span needs about 20–40 Mbit/s. The server owner's upload speed is often the limit: if the audio breaks up or the spectrum stutters, choose a narrower span (12.5–100 kHz).</li>
+  <li><b>RF gain</b>: with AGC on, the server's own gain is left alone; moving the gain slider sets the remote receiver's gain (where the owner allows control).</li>
+  <li>Each server has a user limit and some have a session time limit; when the server ends the connection, AuRX stops and says so. Choose another receiver, or your own SDR again (<b>Find SDRs</b>), in Settings.</li>
+  <li>The S-meter reads relative levels only on remote receivers: its calibration is for your own SDR.</li>
+</ul>
+
+<h2 id="web">Internet data on the maps</h2>
+<p>The APRS, AIS, MeshCore, ADS-B and Radiosonde windows each have a <b>🌐 Web</b> tick-box that adds data from the internet around your locator (radius set in Settings, default 150 km):</p>
+<table>
+<tr><th>Map</th><th>Source</th><th>Needs</th></tr>
+<tr><td>APRS</td><td>APRS-IS (rotate.aprs2.net), receive-only</td><td>nothing; put <b>your callsign</b> in Settings and it is used as the read-only login (the servers refuse the anonymous N0CALL)</td></tr>
+<tr><td>AIS</td><td>aisstream.io</td><td>a free API key: sign in at <a href="https://aisstream.io" target="_blank">aisstream.io</a>, create a key, paste it when asked (or in Settings)</td></tr>
+<tr><td>MeshCore</td><td>The MeshCore internet map, refreshed every 15 minutes</td><td>nothing</td></tr>
+<tr><td>ADS-B</td><td>The adsb.lol community network (opendata.adsb.fi if it is down), refreshed every 10 seconds, up to 250 nm</td><td>nothing</td></tr>
+<tr><td>Radiosonde</td><td>The SondeHub network (sondehub.org), refreshed every 30 seconds</td><td>nothing</td></tr>
+</table>
+<p>Items that were only seen on the internet have dashed or faded markers and a <span class="tag">🌐 web</span> badge, so you can tell them from what your radio heard. Untick 🌐 Web to hide them. The status next to the tick-box shows the connection state.</p>
+
+<h2 id="memories">Memories</h2>
+<ul>
+  <li><b>＋M</b> by the frequency display saves the current channel instantly, with its mode and filter.</li>
+  <li><b>+ Add</b> in the Memories tab opens the channel editor (name, frequency, talkgroup, colour code, time slot).</li>
+  <li>Click a memory to tune to it (it also switches to the memory's mode). <b>✎</b> edits, <b>✕</b> deletes.</li>
+  <li>The tick-box includes the memory in memory scanning. The time on the right shows when the channel was last active.</li>
+  <li>The UK PMR446 DMR channels are included as examples.</li>
+</ul>
+
+<h2 id="scan">Scanning</h2>
+<h3 id="scan-band">Band scanning</h3>
+<p>Open the <b>Scan</b> tab, set <b>Mode</b> to Band, add one or more <b>scan limits</b> (start and stop in MHz, with an optional name) and press <b>▶ Scan</b>. The scanner steps 125 kHz at a time and looks at every 6.25 kHz channel in the spectrum.</p>
+<table>
+<tr><th>Setting</th><th>Meaning</th></tr>
+<tr><td>Thresh</td><td>dB above the noise floor that counts as a signal.</td></tr>
+<tr><td>Hang</td><td>Seconds to stay on a channel after the signal drops.</td></tr>
+<tr><td>Dwell</td><td>Seconds listening at each step.</td></tr>
+<tr><td>Stop on activity</td><td>Hold on active channels (otherwise just log them).</td></tr>
+<tr><td>Digital only</td><td>Only stop where the decoder gets digital voice sync.</td></tr>
+</table>
+<p>Active channels are listed with level, time and count; click one to tune to it. <b>⏭ Next</b> (or <kbd>N</kbd>) leaves the current channel and carries on. Channels can be <b>locked out</b> so the scanner skips them. Tuning by hand stops the scanner.</p>
+<h3 id="scan-mem">Memory scanning</h3>
+<p>Press <b>⟳ Scan</b> in the Memories tab (or choose Mode: Memories in the Scan tab). Only ticked memories are scanned, each with its own filter.</p>
+
+<h2 id="modeid">Signal mode analyser (Mode ID)</h2>
+<p>Not sure what a signal is, or why the decoder shows nothing? Press <b>🔍 Mode ID</b> in the header. AuRX listens to the tuned channel for a few seconds (2, 4 or 8 s), then works out the mode the way you would by hand with a spectrum analyser and a scope, and names the AuRX mode to use.</p>
+<h3 id="modeid-what">What it measures</h3>
+<ul>
+  <li><b>Spectrum</b>: occupied bandwidth, how far the signal sits from the dial, its level and signal-to-noise ratio, and any other signals in the ±100 kHz around it.</li>
+  <li><b>Timing</b>: how much of the time it is on, and TDMA bursts. A DMR mobile sends 27.5 ms bursts every 60 ms; a repeater or a TETRA base station is on all the time.</li>
+  <li><b>Envelope</b>: constant for FM, FSK and GMSK, varying for phase modulation such as TETRA's π/4-DQPSK.</li>
+  <li><b>FM content</b>: an unmodulated carrier, FFSK tones (1200 / 1800 Hz: MPT1327 trunking), speech, and a CTCSS tone.</li>
+  <li><b>Symbols</b>: the symbol rate (512 to 9600 baud), whether the FSK has 2 or 4 levels, and its deviation.</li>
+  <li><b>Sync words</b>: the frame sync of DMR, P25, Fusion, D-STAR, NXDN48, NXDN96, dPMR, M17, POCSAG and MPT1327, and TETRA's synchronisation bursts. For DMR it also tells a <b>repeater</b> output (BS sync) from a <b>mobile</b> transmitting to a repeater (MS sync) and from <b>direct mode</b>.</li>
+</ul>
+<h3 id="modeid-read">Reading the result</h3>
+<ul>
+  <li><b>Confirmed</b>: the mode's sync word was found again and again. That is proof.</li>
+  <li><b>Likely</b>: no sync word, but the measurements fit one mode well, for example speech on FM with a CTCSS tone, or 4FSK at 4800 baud in 30 ms bursts (DMR).</li>
+  <li><b>Possible</b>: the measurements narrow it down to a family, for example "4FSK 4800 baud" (DMR, P25, Fusion, NXDN96 or M17). Auto mode is suggested then.</li>
+</ul>
+<p><b>Use … mode</b> switches the receiver to the mode found. <b>Centre on it</b> appears when the signal is more than 1.5 kHz off the dial: it retunes and analyses again. Under <b>Other signals in view</b>, <b>Tune + analyse</b> moves to another signal and analyses it. The plot shows ±25 kHz around the dial: the dashed line is the dial, the shaded band is the signal that was analysed.</p>
+<h3 id="modeid-tips">Tips</h3>
+<ul>
+  <li>Analyse while the signal is on. Something that only transmits now and then needs the longer 8 s capture.</li>
+  <li>A DMR repeater that is on all the time but never shows a call is idle, or is the control channel of a Capacity Plus, Connect Plus or Tier III trunked system. The voice goes out on other frequencies.</li>
+  <li>MPT1327 (common on UK business radio) is analogue trunking: the control channel is FFSK data and the voice is plain FM on the traffic channels. The MPT1327 mode is suggested: it decodes the control channel and can follow the calls (see <a href="#mpt1327">MPT1327</a>).</li>
+  <li>Sync words need a usable signal: roughly 5 dB SNR or better in the channel. Below that the verdict rests on the measurements alone.</li>
+  <li>The analyser runs alongside everything else: it doesn't stop the decoder, recordings or RF ID.</li>
+</ul>
+
+<h2 id="rfp">RF fingerprinting (key-up ID)</h2>
+<p>Every transmitter has its own <b>turn-on signature</b>. Its power amplifier ramps the carrier up at its own rate, its level control may overshoot, its synthesiser (PLL) swings and settles onto frequency in its own way, and its crystal puts it a few hundred hertz from the nominal channel. These come from the radio's hardware, so they repeat from one over to the next for the same radio and differ between radios, even two of the same model. AuRX captures every key-up on the tuned channel, stores its fingerprint in a database and shows how likely any two key-ups are to come from the same radio.</p>
+<h3 id="rfp-use">Using it</h3>
+<ol>
+  <li>Press <b>⌁ RF ID</b> in the header and tick <b>Capture key-ups</b>. It works in any mode and keeps running with the window closed.</li>
+  <li>In <b>Settings</b>, turn <b>AGC off</b> and set a fixed RF gain. The RSP's AGC changes the gain just as a strong carrier arrives, which distorts the turn-on envelope. The window warns you while AGC is on.</li>
+  <li>Tune to a channel and press Start. When a carrier rises above the channel's noise floor by the <b>Trigger</b> level (12 dB by default), the first 200 ms are fingerprinted. The carrier must then drop for 0.3 s before the next key-up can trigger, so DMR's 30 ms TDMA bursts count as one over. While the carrier stays up, AuRX keeps measuring its offset for up to 3 s, which makes the offset much more precise.</li>
+  <li>Each key-up appears in the <b>Key-ups</b> list and as a line in the decoder log with its closest match. When DSD-FME decodes a call within 4 s, its callsign or ID is attached to the key-up (blue tag).</li>
+</ol>
+<h3 id="rfp-read">Reading the window</h3>
+<ul>
+  <li><b>Turn-on envelope</b>: carrier amplitude for the first 30 ms, scaled so the steady level is 1.0.</li>
+  <li><b>Frequency settling</b>: how far the carrier is from its final frequency during the first 25 ms. This is mostly the PLL locking. Once the modulation starts, the trace becomes noisier.</li>
+  <li><b>Features</b>: rise time (10–90 %), carrier offset (Hz and ppm), PLL swing, settling time, amplitude overshoot, and how alike the curves are. <i>Difference</i> is in units of the typical difference between two key-ups of the <i>same</i> radio. Up to 1× is normal for one radio; 3× or more points to a different radio.</li>
+  <li><b>Likely the same radio</b>: named radios (scored on their three closest key-ups) and single key-ups, most likely first. Click one to compare it in the plots.</li>
+  <li><b>Same-radio likelihood matrix</b>: every pair of the last 20–80 key-ups. Bright squares mean the pair is likely the same radio. Click a square to compare the pair.</li>
+  <li><b>Probable radios</b>: key-ups grouped automatically where they are on average more than 50 % alike. Name a whole group in one go.</li>
+</ul>
+<h3 id="rfp-teach">Teaching it your radios</h3>
+<p>Type a name and press <b>Assign</b>, use <b>＝</b> next to a match to give two key-ups the same name, or press <b>Name all</b> on a group. Once there are named key-ups from at least two radios (a handful each), AuRX learns how much each feature varies within one radio and recalibrates the percentages to fit your receiver and radios. The note under the match list shows whether the likelihoods are calibrated. Renaming a radio to another radio's name merges the two.</p>
+<h3 id="rfp-limits">Things to know</h3>
+<ul>
+  <li><b>Repeaters</b>: on a repeater output you are fingerprinting the <i>repeater's</i> transmitter, not the user's radio. To identify users, listen on the repeater input (or simplex). This is also why a decoded callsign is shown as a hint and never used to name a radio automatically.</li>
+  <li><b>Carrier offset</b> is measured against your RSP's clock. Recalibrate the ppm correction and older offsets shift with it. It also drifts a little with the transmitter's temperature, for example in the first minutes after a radio is switched on.</li>
+  <li>Weak signals (below about 20 dB SNR) give less precise fingerprints, and the matcher allows more difference for them. Key-ups under 10 dB SNR, or where the carrier was already up when the capture started (after a retune), are skipped, and the window header says why.</li>
+  <li>Different power settings, a different antenna or a low battery can change the envelope of the same radio. Name key-ups from each setting and AuRX learns the spread.</li>
+  <li>The percentages are statistical evidence, not proof. Treat them like a direction-finding bearing: one more piece of evidence to weigh.</li>
+</ul>
+<p>The database is <code>fingerprints.db</code> (SQLite) in <code>~/Library/Application Support/DMR Receiver</code>. With <b>keep IQ</b> ticked, each key-up's raw samples (about 100 kB) are stored too, so <b>Re-analyse</b> can recompute every fingerprint after an update. <b>Export CSV</b> saves every key-up and its features as a spreadsheet. The Demo source includes simulated transmitters with their own key-up signatures, and 439.6125 MHz alternates between two of them, so you can try it without a radio.</p>
+
+<h2 id="rec">Recording and playback</h2>
+<h3 id="rec-audio">Audio recording</h3>
+<p>Press <b>● Rec</b> while receiving. Audio recordings are WAV files named with the mode, frequency and time, saved in <code>Music › AuRX Recordings</code>. <b>With the squelch on, only signals that open it are recorded</b>: while the squelch is closed nothing is written and the button shows <i>● Rec · waiting</i>, so a long recording holds just the transmissions, back to back. About 0.3 s from just before the squelch opens is kept, so the first syllable (and, for digital voice, the sync) is not cut off. Set <b>SQL</b> to Off to record everything continuously. Data-only modes and IQ recordings are always continuous. For digital voice the recording is the raw demodulator output, so it can be decoded again.</p>
+<h3 id="rec-iq">IQ recording</h3>
+<p>Choose <b>IQ</b> under "Rec button records" (Recordings tab or Settings); the Rec button then shows <b>● IQ</b>. IQ recordings capture the whole 150 kHz band around the frequency as a stereo float WAV (about 1.5 MB/s). Changing frequency stops an IQ recording.</p>
+<h3 id="rec-play">Playback</h3>
+<p>In the <b>Recordings</b> tab press ▶ next to a recording:</p>
+<ul>
+  <li><b>Audio recordings</b> play through the decoder for their mode, so digital voice is decoded and calls appear in Last heard again. Older recordings without the mode in their name play in the current mode.</li>
+  <li><b>IQ recordings</b> replace the SDR: the whole receiver runs on the file, so you can tune within its 150 kHz and use any mode – including SSTV, AIS, APRS and MeshCore.</li>
+</ul>
+<p>■ stops playback; 🗑 deletes a recording (you are asked first).</p>
+
+<h2 id="settings">Settings</h2>
+<table>
+<tr><th>Setting</th><th>What it does</th></tr>
+<tr><td>Signal source</td><td>The RSP1B, or Demo (simulated signals, for trying the app without an SDR).</td></tr>
+<tr><td>RF gain</td><td>AGC on/off and manual gain (0–60, more = more gain). Also on the front panel.</td></tr>
+<tr><td>AFC for digital voice</td><td>Follow off-frequency transmitters (up to ±3 kHz) while decoding digital voice. On by default.</td></tr>
+<tr><td>Freq correction</td><td>SDR frequency error in ppm.</td></tr>
+<tr><td>Audio level</td><td>Level of the demodulated audio sent to the decoder.</td></tr>
+<tr><td>Audio output</td><td>Where decoded audio plays (e.g. KT USB Audio). ↻ refreshes the list, ▶ Test plays a tone.</td></tr>
+<tr><td>S-meter</td><td><b>Calibrate on noise floor</b>: with the receiver running, tune to an empty channel and press it. The receiver's own noise (about −130 dBm in the channel filter) is used as the reference.</td></tr>
+<tr><td>Callsigns / ID database</td><td>RadioID.net lookups and the offline database download.</td></tr>
+<tr><td>Your locator</td><td>Maidenhead grid (e.g. IO75). Centres the maps, gives distances and the area for internet data.</td></tr>
+<tr><td>Rec button records</td><td>Audio or IQ.</td></tr>
+<tr><td>Eject disk image on quit</td><td>When AuRX quits it releases the SDR, stops DSD-FME, FreeDV, the audio player and PulseAudio, and (with this ticked, the default) ejects the “AuRX …” installer disk image if it is still mounted.</td></tr>
+<tr><td>Internet data</td><td>Radius in km and the aisstream.io API key.</td></tr>
+<tr><td>WSJT-X folder</td><td>Where jt9 / wsprd are (blank = auto-detect). <b>FT8 test</b> checks the decoders.</td></tr>
+<tr><td>DSD-FME path / args</td><td>Location of DSD-FME and any extra options.</td></tr>
+<tr><td>Decoder</td><td>Start the decoder automatically with the receiver.</td></tr>
+<tr><td>Device string</td><td>SoapySDR device selection (normally <code>driver=sdrplay</code>).</td></tr>
+</table>
+
+<h2 id="keys">Keyboard and mouse</h2>
+<table>
+<tr><th>Key / action</th><th>Effect</th></tr>
+<tr><td><kbd>F1</kbd></td><td>Open this help.</td></tr>
+<tr><td><kbd>Enter</kbd> in the frequency</td><td>Tune to the typed frequency.</td></tr>
+<tr><td><kbd>Esc</kbd> in the frequency</td><td>Cancel typing.</td></tr>
+<tr><td><kbd>↑</kbd> / <kbd>↓</kbd> in the frequency</td><td>Step ±12.5 kHz.</td></tr>
+<tr><td><kbd>N</kbd></td><td>Next (skip the channel the scanner is holding on).</td></tr>
+<tr><td>Click spectrum</td><td>Tune to that point.</td></tr>
+<tr><td>Scroll spectrum</td><td>Step (Shift = fine in SSB-type modes).</td></tr>
+<tr><td>Span (spectrum header)</td><td>Width of the spectrum and waterfall: 12.5 kHz up to 7.5 MHz (RSP) or 1.5 MHz (RTL-SDR / NESDR).</td></tr>
+<tr><td>Click S-meter</td><td>Set the squelch (analogue modes).</td></tr>
+</table>
+
+<h2 id="files">Where things are kept</h2>
+<table>
+<tr><th>What</th><th>Where</th></tr>
+<tr><td>The app</td><td><code>~/Applications/AuRX.app</code></td></tr>
+<tr><td>Settings and memories</td><td><code>~/.dmr_receiver.json</code></td></tr>
+<tr><td>Recordings</td><td><code>~/Music/AuRX Recordings</code></td></tr>
+<tr><td>SSTV pictures</td><td><code>~/Pictures/AuRX SSTV</code></td></tr>
+<tr><td>ID cache, maps data, temp files</td><td><code>~/Library/Application Support/DMR Receiver</code></td></tr>
+<tr><td>Aircraft and ACARS messages</td><td><code>~/Library/Application Support/DMR Receiver/aircraft.json</code></td></tr>
+<tr><td>POCSAG pages</td><td><code>~/Library/Application Support/DMR Receiver/pocsag.json</code></td></tr>
+<tr><td>RF fingerprint database</td><td><code>~/Library/Application Support/DMR Receiver/fingerprints.db</code></td></tr>
+<tr><td>Logs</td><td><code>~/Library/Logs/DMR Receiver.log</code> and <code>DMR Receiver.launch.log</code></td></tr>
+<tr><td>Decoders</td><td>DSD-FME, freedv_rx and paplay in <code>/opt/homebrew/bin</code>; jt9 / wsprd in the WSJT-X app</td></tr>
+</table>
+
+<h2 id="windows">AuRX on Windows</h2>
+<p>AuRX also runs on Windows 10 and 11 (64-bit). Double-click <b>AuRX-Setup.cmd</b> (if Windows SmartScreen warns, choose <i>More info › Run anyway</i>). It installs for your user only (no administrator rights) and:</p>
+<ul>
+  <li>puts its own copy of Python 3.12 with numpy and sounddevice in <code>%LOCALAPPDATA%\AuRX\python</code> (nothing else on the PC is changed);</li>
+  <li>copies AuRX to <code>%LOCALAPPDATA%\AuRX\app</code> and makes Start menu and desktop shortcuts, plus an entry in <i>Settings › Apps</i> so it can be uninstalled normally;</li>
+  <li>offers to download <b>DSD-FME</b> for Windows (about 38 MB) into <code>%LOCALAPPDATA%\AuRX\dsd-fme</code>;</li>
+  <li>checks for the <b>SDRplay API</b> and opens SDRplay's download page if it is missing (install it with the default settings, then start AuRX).</li>
+</ul>
+<p>Running the setup again updates AuRX and keeps your settings. Differences from the Mac version:</p>
+<ul>
+  <li>The window opens in Chrome or Edge (app mode).</li>
+  <li>RSPs are driven through the SDRplay API directly. Only one program can use the RSP at a time, so close SDRuno or SDRconnect first. ADS-B runs the RSP at 6 MS/s.</li>
+  <li><b>RTL-SDR dongles</b> work too: plug one in, open <b>Settings › SDR device</b>, press <b>Find SDRs</b> and choose it. Windows needs the WinUSB driver for the dongle, once: run <a href="https://zadig.akeo.ie" target="_blank">Zadig</a>, choose <i>Options › List All Devices</i>, pick the dongle (<i>Bulk-In, Interface (Interface 0)</i> or <i>RTL2838UHIDIR</i>), select <b>WinUSB</b> and press <b>Replace Driver</b>. A dongle covers about 24–1766 MHz (no HF), runs at 960 kS/s, and at 2.4 MS/s for ADS-B, which suits nearby aircraft best.</li>
+  <li><b>Nooelec NESDR SMArt</b> (v4, v5, SMArTee, Mini) is an RTL-SDR: it needs the same Zadig/WinUSB step, then shows up by name in <b>Settings › SDR device</b>, or choose <i>Nooelec NESDR SMArt (first one found)</i>. Its 0.5 ppm TCXO means the PPM setting can normally stay at 0. The SMArt v5 and SMArTee have a <b>bias tee</b>: tick <b>Bias-T</b> in Settings to power an LNA or active antenna through the coax (only with one connected; it is switched off when AuRX stops).</li>
+  <li>Audio for AM/SSB/CW, the data modes and FreeDV plays through Windows directly; choose the output in Settings.</li>
+  <li>DMR and the other DSD-FME modes: DSD-FME sends its decoded audio back to AuRX, which plays it, so the output choice and talkgroup muting work as on the Mac.</li>
+  <li>FreeDV: copy <code>freedv_rx.exe</code> (from a codec2 build) into <code>%APPDATA%\AuRX\bin</code>.</li>
+  <li>FT8/FT4/WSPR use WSJT-X for Windows, found automatically in <code>C:\WSJT\wsjtx\bin</code>.</li>
+  <li>Settings, memories and decoded data are in <code>%APPDATA%\AuRX</code>; the log is <code>%LOCALAPPDATA%\AuRX\AuRX.log</code>; recordings are in <code>Music\AuRX Recordings</code>.</li>
+</ul>
+
+<h2 id="trouble">Troubleshooting</h2>
+<h3>"Could not open SDR" or no RSP1B</h3>
+<ul><li>Check the USB cable and that the SDRplay API service is installed (sdrplay.com › Downloads).</li>
+<li>Quit other SDR programs (SDRconnect, SDR++ etc.) – only one program can use the RSP at a time.</li>
+<li>If the stream stalls, unplug and replug the RSP1B, then press Start.</li></ul>
+<h3>No audio</h3>
+<ul><li>Check <b>Audio output</b> in Settings and press <b>▶ Test</b>.</li>
+<li>Check the <b>Decoder</b> pill says running; press <b>Decoder</b> if not.</li>
+<li>In analogue modes, check the squelch (slide SQL to Off).</li>
+<li>In digital modes, check the channel filter isn't muting the call (talkgroup / colour code / time slot).</li></ul>
+<h3>Signals but nothing decodes</h3>
+<ul><li>Check the mode matches the signal and you are tuned to the channel centre (the green band).</li>
+<li>Try more or less RF gain; strong local signals can overload the RSP.</li>
+<li>For FT8 / FT4 / WSPR, check the Mac's clock.</li></ul>
+<h3>Map is blank</h3>
+<p>The maps need an internet connection for the map tiles. Stations are still listed without it.</p>
+<h3>Collecting information for a problem</h3>
+<p>Open <b>Decoder log</b> in the header and look at the latest messages, and look at <code>~/Library/Logs/DMR Receiver.log</code>.</p>
+
+<h2 id="about">About</h2>
+<p><b><span style="font-family:Georgia,serif;color:var(--gold)">Au</span><span style="color:var(--accent)">RX</span></b> by <b>GM0OTB</b>. It uses DSD-FME, WSJT-X (jt9 / wsprd), codec2 (freedv_rx), SoapySDR and SoapySDRPlay3, PulseAudio, RadioID.net, Leaflet and © OpenStreetMap contributors. Internet data comes from APRS-IS, aisstream.io and the MeshCore map.</p>
+<p class="dim">Receive only. Some of what you can hear may be covered by law where you live – for example, in the UK it is an offence to make use of messages you were not meant to receive, other than broadcasts and amateur radio.</p>
+</div></main>
+</div>
+<script>
+const toc = document.getElementById('toc'), main = document.getElementById('main');
+const heads = [...document.querySelectorAll('.doc h2[id], .doc h3[id]')];
+for (const h of heads) {
+  const a = document.createElement('a'); a.href = '#' + h.id; a.textContent = h.textContent;
+  if (h.tagName === 'H3') a.className = 'sub';
+  toc.appendChild(a);
+}
+const links = [...toc.querySelectorAll('a')];
+main.addEventListener('scroll', () => {
+  let cur = heads[0];
+  for (const h of heads) if (h.getBoundingClientRect().top < 120) cur = h;
+  links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + cur.id));
+});
+// simple search: highlight matches and jump to the first
+const q = document.getElementById('q'), doc = document.querySelector('.doc'), orig = doc.innerHTML;
+let t;
+q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(search, 200); });
+q.addEventListener('keydown', e => { if (e.key === 'Enter') { const m = doc.querySelectorAll('mark'); if (m.length) { const i = (+q.dataset.i || 0) % m.length; m[i].scrollIntoView({block: 'center'}); q.dataset.i = i + 1; } } });
+function search(){
+  doc.innerHTML = orig; q.dataset.i = 0;
+  const s = q.value.trim(); if (s.length < 2) return;
+  const re = new RegExp(s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  const walk = n => {
+    if (n.nodeType === 3) {
+      if (!re.test(n.data)) return; re.lastIndex = 0;
+      const span = document.createElement('span'); span.innerHTML = n.data.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(re, m => `<mark>${m}</mark>`);
+      n.replaceWith(span);
+    } else if (n.nodeType === 1 && !['SCRIPT','STYLE'].includes(n.tagName)) [...n.childNodes].forEach(walk);
+  };
+  walk(doc);
+  const first = doc.querySelector('mark'); if (first) first.scrollIntoView({block: 'center'});
+}
+if (location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); }, 50);
+</script>
+</body>
+</html>

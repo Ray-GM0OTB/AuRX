@@ -1,0 +1,130 @@
+"""
+sstv_rxaudio.py - capture SSTV audio from the radio's USB sound card and feed the decoder.
+
+The SSTV decoder (sstv.py) wants a complex (analytic) baseband at 48 kHz whose
+instantaneous frequency is the tone.  Radio USB audio is real PCM, so we convert it
+with a streaming FIR Hilbert transformer (continuous across blocks, no scipy).
+
+Usage:
+    cap = RadioCapture(device_name, on_z, on_status)
+    cap.start()   # begins feeding on_z(numpy complex64) from a worker thread
+    cap.stop()
+"""
+import threading
+import queue
+import numpy as np
+
+
+def find_audio_in(wanted=""):
+    """Index+name of the radio's input device. Prefers 'USB Audio CODEC'."""
+    import sounddevice as sd
+    devs = [(i, d["name"]) for i, d in enumerate(sd.query_devices()) if d["max_input_channels"] > 0]
+    if wanted and wanted not in ("", "auto", "Auto"):
+        for i, n in devs:
+            if n == wanted:
+                return i, n
+    for i, n in devs:
+        if "usb audio codec" in " ".join(n.lower().split()):
+            return i, n
+    raise RuntimeError("radio audio input not found - is the radio's USB cable connected?")
+
+
+def list_audio_in():
+    try:
+        import sounddevice as sd
+        return [(i, d["name"]) for i, d in enumerate(sd.query_devices()) if d["max_input_channels"] > 0]
+    except Exception:
+        return []
+
+
+class _Analytic:
+    """Streaming FIR Hilbert transformer: real PCM -> analytic complex, continuous across blocks."""
+    def __init__(self, L=101):
+        n = np.arange(L) - (L - 1) // 2
+        h = np.zeros(L)
+        nz = n != 0
+        h[nz] = (1.0 - np.cos(np.pi * n[nz])) / (np.pi * n[nz])   # ideal Hilbert impulse response
+        h *= np.hamming(L)
+        self.h = h
+        self.L = L
+        self.d = (L - 1) // 2
+        self.buf = np.zeros(L - 1)          # history for the imag (Hilbert) convolution
+        self.dbuf = np.zeros(self.d)        # history for the matched real delay
+
+    def __call__(self, x):
+        xb = np.concatenate([self.buf, x]); self.buf = xb[-(self.L - 1):]
+        imag = np.convolve(xb, self.h, "valid")          # len == len(x), group delay = d
+        xr = np.concatenate([self.dbuf, x]); self.dbuf = xr[-self.d:]
+        real = xr[:len(x)]
+        return (real + 1j * imag).astype(np.complex64)
+
+
+def _resample_to_48k(x, sr):
+    if sr == 48000:
+        return x
+    n = int(round(len(x) * 48000.0 / sr))
+    if n <= 0:
+        return np.zeros(0, np.float32)
+    return np.interp(np.linspace(0, len(x), n, endpoint=False),
+                     np.arange(len(x)), x).astype(np.float32)
+
+
+class RadioCapture:
+    """Captures mono audio from the radio and delivers 48 kHz analytic blocks to on_z()."""
+    def __init__(self, device_name, on_z, on_status=None):
+        self.device_name = device_name
+        self.on_z = on_z
+        self.on_status = on_status or (lambda m: None)
+        self.q = queue.Queue(maxsize=64)
+        self.stream = None
+        self.worker = None
+        self.running = False
+        self.sr = 48000
+        self.ana = _Analytic()
+
+    def _cb(self, indata, frames, t, status):   # audio thread: keep it light
+        try:
+            self.q.put_nowait(indata[:, 0].copy())
+        except queue.Full:
+            pass
+
+    def _run(self):
+        while self.running:
+            try:
+                x = self.q.get(timeout=0.5)
+            except queue.Empty:
+                continue
+            try:
+                if self.sr != 48000:
+                    x = _resample_to_48k(x, self.sr)
+                self.on_z(self.ana(x))
+            except Exception:
+                pass
+
+    def start(self):
+        import sounddevice as sd
+        dev, name = find_audio_in(self.device_name)
+        self.sr = 48000
+        try:
+            self.stream = sd.InputStream(device=dev, samplerate=48000, channels=1,
+                                         dtype="float32", blocksize=4800, callback=self._cb)
+        except Exception:
+            info = sd.query_devices(dev)
+            self.sr = int(round(info.get("default_samplerate", 48000))) or 48000
+            self.stream = sd.InputStream(device=dev, samplerate=self.sr, channels=1,
+                                         dtype="float32", blocksize=0, callback=self._cb)
+        self.running = True
+        self.worker = threading.Thread(target=self._run, daemon=True)
+        self.worker.start()
+        self.stream.start()
+        self.on_status(f"SSTV audio from {name}" + ("" if self.sr == 48000 else f" ({self.sr}->48k)"))
+        return name
+
+    def stop(self):
+        self.running = False
+        try:
+            if self.stream:
+                self.stream.stop(); self.stream.close()
+        except Exception:
+            pass
+        self.stream = None
