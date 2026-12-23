@@ -240,6 +240,7 @@ class SSTVDecoder:
         self.L = L
         self.t0 = self.base + vis_end_local + m["first_sync"] * FS / 1000   # absolute sync of line 0
         self.found = []                                                    # (line, abs sync pos)
+        self.locked = False                                                # set once sync locks well (real picture)
         h = m["h"] // 2 if (m.get("pairs") or m.get("dbl")) else m["h"]
         self.nlines = h
         self.img = np.zeros((m["h"], m["w"], 3), np.uint8)
@@ -312,7 +313,13 @@ class SSTVDecoder:
                 ev.append(("rows", y0, rows))
             self.line += 1
             self.status = f"{m['name']}: line {min(self.line, self.nlines)}/{self.nlines}"
-            if self.line >= self.nlines or (self.fails > 20 and self.line > 10 and len(self.found) < self.line // 3):
+            # a real picture locks sync early (most of the first lines found) -> commit to the
+            # whole frame; noise can fake the odd sync, so require a strong early ratio
+            if not self.locked and self.line >= 12 and len(self.found) >= self.line * 0.6:
+                self.locked = True
+            # finish at the last line; otherwise bail only on a FALSE VIS (never locked),
+            # not mid-picture - a locked decode runs the whole frame even through fades/noise
+            if self.line >= self.nlines or (not self.locked and self.fails > 20 and self.line > 10 and len(self.found) < self.line // 3):
                 ev.append(("end", self.img.copy(), m))
                 self.state = "vis"
                 self.mode = None
