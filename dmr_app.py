@@ -3245,6 +3245,21 @@ class App:
             self.civ_err = ""
         return self.sstv_tx_check()
 
+    def rig_set_mode(self, mode):
+        """Set the connected radio's operating mode now (for RX) over CI-V / CAT. Connects if needed."""
+        if mode not in ("fm", "usb", "usbd"):
+            return {"ok": False, "error": "bad mode"}
+        self.civ_want = True
+        link = self._civ_connect()
+        if link is None:
+            return {"ok": False, "error": self.civ_err or "radio not connected"}
+        try:
+            link.set_mode(mode)
+            self.post_log(f"radio set to {mode.upper()}", "info")
+            return {"ok": True, "mode": mode}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
     def tx_preset_load(self, name):
         """Apply a saved radio preset to the active TX settings and drop any open link so it reconnects."""
         for p in self.cfg.get("tx_presets", []):
@@ -4978,6 +4993,8 @@ def make_handler(app: App):
                 return self._json({"ok": True})
             elif p == "/api/civ_connect":
                 return self._json(app.sstv_civ_set(bool(body.get("on"))))
+            elif p == "/api/rig_set_mode":
+                return self._json(app.rig_set_mode(body.get("mode", "")))
             elif p == "/api/tx_preset_load":
                 return self._json(app.tx_preset_load(body.get("name", "")))
             elif p == "/api/tx_preset_save":
