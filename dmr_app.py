@@ -3291,7 +3291,8 @@ class App:
                 cap = sstv_rxaudio.RadioCapture(
                     "",  # auto: the radio's "USB Audio CODEC" input
                     on_z=lambda z: self._sstv_events(self.sstv.feed(z)),
-                    on_status=lambda m: self.post_log(m, "info"))
+                    on_status=lambda m: self.post_log(m, "info"),
+                    on_level=lambda lvl: self.emit("sstv_rxlevel", {"level": round(lvl, 4)}))
                 cap.start()
                 self.sstv_radio_cap = cap
             except Exception as e:

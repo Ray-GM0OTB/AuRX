@@ -71,16 +71,20 @@ def _resample_to_48k(x, sr):
 
 class RadioCapture:
     """Captures mono audio from the radio and delivers 48 kHz analytic blocks to on_z()."""
-    def __init__(self, device_name, on_z, on_status=None):
+    def __init__(self, device_name, on_z, on_status=None, on_level=None):
         self.device_name = device_name
         self.on_z = on_z
         self.on_status = on_status or (lambda m: None)
+        self.on_level = on_level or (lambda lvl: None)
         self.q = queue.Queue(maxsize=64)
         self.stream = None
         self.worker = None
         self.running = False
         self.sr = 48000
         self.ana = _Analytic()
+        self.level = 0.0                      # last reported peak (0..1)
+        self._peak = 0.0
+        self._lvl_t = 0.0
 
     def _cb(self, indata, frames, t, status):   # audio thread: keep it light
         try:
@@ -95,6 +99,17 @@ class RadioCapture:
             except queue.Empty:
                 continue
             try:
+                if len(x):
+                    p = float(np.max(np.abs(x)))
+                    if p > self._peak:
+                        self._peak = p
+                import time as _t
+                now = _t.time()
+                if now - self._lvl_t >= 0.4:      # report peak level ~2.5x/s
+                    self._lvl_t = now
+                    self.level = self._peak
+                    self._peak = 0.0
+                    self.on_level(self.level)
                 if self.sr != 48000:
                     x = _resample_to_48k(x, self.sr)
                 self.on_z(self.ana(x))
