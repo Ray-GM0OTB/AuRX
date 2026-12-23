@@ -1055,6 +1055,8 @@
             <span id="sstvRxMeter" class="rxmeter" title="Radio audio input level" style="display:none"><i id="sstvRxMeterF"></i></span>
             <label id="sstvRxModeWrap" class="sstvsrc" title="Set the connected radio's mode for receiving" style="display:none">Radio
               <select id="sstvRxMode" class="spansel"><option value="fm">FM</option><option value="usb">USB</option><option value="usbd">USB-D</option></select></label>
+            <label id="sstvSdrModeWrap" class="sstvsrc" title="SDR demodulation for SSTV: SSB (HF) or FM (e.g. 2m FM SSTV)" style="display:none">SDR
+              <select id="sstvSdrMode" class="spansel"><option value="ssb">SSB</option><option value="fm">FM</option></select></label>
             <button class="btn sm ghost" id="btnSstvOpen" title="Show the saved pictures in Finder">Open folder</button>
             <button class="btn sm" id="btnSstvTx" title="Transmit a picture on your IC-9700 (keys the radio over CI-V)">Transmit ▸</button>
           </span></h2>
@@ -3907,7 +3909,9 @@ function renderSstv(){
     $('sstvAudioSrc').value = S.cfg.sstv_audio_src;
   if (on) { const r = (S.cfg.sstv_audio_src === 'radio');
     $('sstvRxMeter').style.display = r ? 'inline-block' : 'none';
-    $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none'; }
+    $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none';
+    $('sstvSdrModeWrap').style.display = r ? 'none' : 'inline-flex';
+    $('sstvSdrMode').value = S.cfg.sstv_sdr_fm ? 'fm' : 'ssb'; }
   if (on && !sstvLoaded) { sstvLoaded = true; loadSstvGallery(); }
 }
 async function loadSstvGallery(){
@@ -3989,7 +3993,8 @@ $('sstvLbDel').onclick = async () => {
 };
 // ---- controls
 $('btnSstvOpen').onclick = () => post('/api/sstv_open', {});
-$('sstvAudioSrc').onchange = () => { const r=$('sstvAudioSrc').value==='radio'; post('/api/settings', { sstv_audio_src: $('sstvAudioSrc').value }); $('sstvRxMeter').style.display = r ? 'inline-block' : 'none'; $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none'; };
+$('sstvAudioSrc').onchange = () => { const r=$('sstvAudioSrc').value==='radio'; post('/api/settings', { sstv_audio_src: $('sstvAudioSrc').value }); $('sstvRxMeter').style.display = r ? 'inline-block' : 'none'; $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvSdrModeWrap').style.display = r ? 'none' : 'inline-flex'; };
+$('sstvSdrMode').onchange = () => post('/api/settings', { sstv_sdr_fm: $('sstvSdrMode').value === 'fm' });
 $('sstvRxMode').onchange = async () => { try { const r = await (await fetch('/api/rig_set_mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('sstvRxMode').value})})).json(); if(!r.ok) console.warn('Radio mode:', r.error); } catch(e){} };
 $('btnSstvDecode').onclick = () => post('/api/sstv_manual', { code: +$('sstvModeSel').value });
 $('btnSstvCancel').onclick = () => post('/api/sstv_manual', { code: 'cancel' });

@@ -183,6 +183,7 @@ DEFAULTS = {
     "tx_follow": False,        # mirror the radio's VFO frequency in AuRX (reads freq over CAT)
     "tx_rig_mode": "usbd",     # set the radio's mode before TX: none / fm / usb / usbd (USB-data)
     "sstv_audio_src": "sdr",   # SSTV receive audio source: sdr (the SDR) or radio (radio's USB sound card)
+    "sstv_sdr_fm": False,      # when decoding SSTV from the SDR: False = SSB, True = FM (e.g. 2m FM SSTV)
     "tx_protocol": "civ",      # rig control protocol: civ (Icom CI-V) or yaesu (Yaesu CAT)
     "tx_preset": "IC-9700",    # name of the active radio preset
     "tx_presets": [            # saved radio profiles (switch radios in one click)
@@ -4392,6 +4393,10 @@ class App:
                     demod.set_bandwidth(NARROW_BW if self.mpt_follow else 4500.0)
                 elif emode == "dmr":                    # DMR: user-tunable channel filter + optional RRC matched filter
                     demod.set_bandwidth(float(max(2500, min(6500, int(self.cfg.get("dmr_bw", 4000) or 4000)))))
+                elif dmode == "sstv":                   # SSTV: SSB by default, or FM (wider channel + discriminator)
+                    fm = bool(self.cfg.get("sstv_sdr_fm"))
+                    demod.sstv_fm = fm
+                    demod.set_bandwidth(12000.0 if fm else MODE_BW["sstv"])
                 else:
                     demod.set_bandwidth(MODE_BW.get(dmode) or DIGI_BW.get(emode) or (FM_WIDE_BW if mode == "fm" and self.cfg.get("fm_wide") else NARROW_BW))
                 demod.set_rrc(4800 if (emode == "dmr" and self.cfg.get("dmr_rrc")) else 0)

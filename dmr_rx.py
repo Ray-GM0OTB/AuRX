@@ -390,6 +390,8 @@ class DMRDemod:
         # SSTV: upper sideband, 1000-2450 Hz (sync 1200, black 1500, white 2300, VIS 1100-1900)
         self.sstv_fir = StreamFIR(firwin(255, 725.0, AUDIO_RATE, beta=6.0) * np.exp(2j * np.pi * 1725.0 * n / AUDIO_RATE))
         self.last_sstv = np.zeros(0, np.complex64)
+        self.sstv_fm = False                       # SSTV: False = SSB demod, True = FM discriminator
+        self._sstv_fm_prev = np.complex64(1.0)
         # FT8 / FT4 / WSPR: wide upper sideband 100-3100 Hz, kept without AGC for the decoders
         self.digi_fir = StreamFIR(firwin(255, 1500.0, AUDIO_RATE, beta=6.0) * np.exp(2j * np.pi * 1600.0 * n / AUDIO_RATE))
         self.last_digi = np.zeros(0, np.float32)
@@ -495,7 +497,15 @@ class DMRDemod:
             a = self.digi_fir(y).real
             self.last_digi = a.astype(np.float32)
         elif m == "sstv":
-            z = self.sstv_fir(y)
+            if self.sstv_fm:
+                # FM SSTV: discriminate first (the tones are the FM audio), then the complex
+                # bandpass turns that real audio into the analytic signal the decoder wants.
+                zc = np.concatenate(([self._sstv_fm_prev], y))
+                self._sstv_fm_prev = y[-1] if len(y) else self._sstv_fm_prev
+                disc = np.angle(zc[1:] * np.conj(zc[:-1])).astype(np.float32) * AUDIO_RATE / (2 * np.pi)
+                z = self.sstv_fir(disc.astype(np.complex64))
+            else:
+                z = self.sstv_fir(y)                # SSB SSTV: baseband already carries the tones
             self.last_sstv = z
             a = z.real
         elif m == "lsb":
