@@ -8,6 +8,21 @@ transmits SSTV through a connected radio (Icom IC-9700 via CI-V, Yaesu FTDX10 vi
 
 Current version: `20261223.1740`
 
+## Screenshots
+
+The multi-mode receiver: live spectrum and waterfall, tuner, S-meter and memories
+(shown in Demo mode with simulated 70 cm signals).
+
+![AuRX receiver](screenshots/receiver.png)
+
+Light (grey) theme:
+
+![AuRX light theme](screenshots/light-theme.png)
+
+SSTV transmit — mode set, picture preview, radio presets (IC-9700 / FTDX10) and CAT control:
+
+![AuRX SSTV transmit](screenshots/sstv-tx.png)
+
 ## Features
 
 - **Voice / digital:** FM, WFM broadcast (with RDS), AM/SSB/CW, DMR, D-STAR, Fusion/C4FM,
