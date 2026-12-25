@@ -185,6 +185,8 @@ DEFAULTS = {
     "sstv_audio_src": "sdr",   # SSTV receive audio source: sdr (the SDR) or radio (radio's USB sound card)
     "sstv_sdr_fm": False,      # when decoding SSTV from the SDR: False = SSB, True = FM (e.g. 2m FM SSTV)
     "sstv_radio_dev": "",      # SSTV radio-audio input device ("" = auto -> first "USB Audio CODEC"; or "idx: name")
+    "sstv_radio_filter": "off", # radio-audio prefilter: off / bp1 (1000-2500) / bp2 (1100-2400) / hp (high-pass 900)
+    "sstv_debug_rec": False,   # when true, save the first 16s of radio SSTV audio to ~/Library/Logs for diagnosis
     "tx_protocol": "civ",      # rig control protocol: civ (Icom CI-V) or yaesu (Yaesu CAT)
     "tx_preset": "IC-9700",    # name of the active radio preset
     "tx_presets": [            # saved radio profiles (switch radios in one click)
@@ -3319,7 +3321,10 @@ class App:
                     on_z=lambda z: self._sstv_events(self.sstv.feed(z)),
                     on_status=lambda m: self.post_log(m, "info"),
                     on_level=lambda lvl: self.emit("sstv_rxlevel", {"level": round(lvl, 4)}),
-                    on_err=lambda m: (log(m), self.post_log(m, "warn")))
+                    on_err=lambda m: (log(m), self.post_log(m, "warn")),
+                    prefilter=self.cfg.get("sstv_radio_filter", "off"),
+                    rec_path=(os.path.expanduser("~/Library/Logs/aurx_sstv_debug.wav")
+                              if self.cfg.get("sstv_debug_rec") else None))
                 name = cap.start()
                 self.sstv_radio_cap = cap
                 log(f"SSTV radio audio capturing from: {name} @ {cap.sr} Hz  (selection: {dev or 'auto'})")
@@ -4069,6 +4074,11 @@ class App:
             except Exception:
                 pass
             self.sstv_radio_cap = None
+        if "sstv_radio_filter" in changes and self.sstv_radio_cap is not None:
+            try:
+                self.sstv_radio_cap.set_prefilter(self.cfg.get("sstv_radio_filter", "off"))   # live, no reopen
+            except Exception:
+                pass
         if any(k in changes for k in ("dsd_mode", "sstv_audio_src", "sstv_radio_dev")):
             self._sstv_audio_sync()                 # start/stop radio-audio capture for SSTV
         if not internal:
@@ -5263,6 +5273,10 @@ def main():
         log(f"SoapySDR not importable: {e}")
     if args.open:
         open_window(url)
+    try:
+        app._sstv_audio_sync()   # arm radio-audio SSTV capture at launch if the saved config selects it
+    except Exception as e:
+        log(f"SSTV radio audio init: {e}")
     srv.serve_forever()
 
 

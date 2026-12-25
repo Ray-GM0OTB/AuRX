@@ -1055,6 +1055,8 @@
             <span id="sstvRxMeter" class="rxmeter" title="Radio audio input level" style="display:none"><i id="sstvRxMeterF"></i></span>
             <label id="sstvRadioDevWrap" class="sstvsrc" title="Which USB sound input to decode from. Pick the IC-9700 if several 'USB Audio CODEC' devices are listed." style="display:none">Input
               <select id="sstvRadioDev" class="spansel"><option value="">Auto (USB Audio CODEC)</option></select></label>
+            <label id="sstvRadioFilterWrap" class="sstvsrc" title="Prefilter the radio audio before decoding. Band-pass helps noisy FM / acoustically-coupled signals by removing out-of-band rumble." style="display:none">Filter
+              <select id="sstvRadioFilter" class="spansel"><option value="off">Off</option><option value="bp1">Band-pass 1000-2500</option><option value="bp2">Band-pass 1100-2400</option><option value="hp">High-pass 900</option></select></label>
             <label id="sstvRxModeWrap" class="sstvsrc" title="Set the connected radio's mode for receiving" style="display:none">Radio
               <select id="sstvRxMode" class="spansel"><option value="fm">FM</option><option value="usb">USB</option><option value="usbd">USB-D</option></select></label>
             <label id="sstvSdrModeWrap" class="sstvsrc" title="SDR demodulation for SSTV: SSB (HF) or FM (e.g. 2m FM SSTV)" style="display:none">SDR
@@ -3912,6 +3914,8 @@ function renderSstv(){
   if (on) { const r = (S.cfg.sstv_audio_src === 'radio');
     $('sstvRxMeter').style.display = r ? 'inline-block' : 'none';
     $('sstvRadioDevWrap').style.display = r ? 'inline-flex' : 'none';
+    $('sstvRadioFilterWrap').style.display = r ? 'inline-flex' : 'none';
+    if (S.cfg.sstv_radio_filter) $('sstvRadioFilter').value = S.cfg.sstv_radio_filter;
     $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none';
     $('sstvSdrModeWrap').style.display = r ? 'none' : 'inline-flex';
     $('sstvSdrMode').value = S.cfg.sstv_sdr_fm ? 'fm' : 'ssb';
@@ -4010,8 +4014,9 @@ $('sstvLbDel').onclick = async () => {
 };
 // ---- controls
 $('btnSstvOpen').onclick = () => post('/api/sstv_open', {});
-$('sstvAudioSrc').onchange = () => { const r=$('sstvAudioSrc').value==='radio'; post('/api/settings', { sstv_audio_src: $('sstvAudioSrc').value }); $('sstvRxMeter').style.display = r ? 'inline-block' : 'none'; $('sstvRadioDevWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvSdrModeWrap').style.display = r ? 'none' : 'inline-flex'; if (r) loadRadioInputs(); };
+$('sstvAudioSrc').onchange = () => { const r=$('sstvAudioSrc').value==='radio'; post('/api/settings', { sstv_audio_src: $('sstvAudioSrc').value }); $('sstvRxMeter').style.display = r ? 'inline-block' : 'none'; $('sstvRadioDevWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvRadioFilterWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvSdrModeWrap').style.display = r ? 'none' : 'inline-flex'; if (r) loadRadioInputs(); };
 $('sstvRadioDev').onchange = () => { post('/api/settings', { sstv_radio_dev: $('sstvRadioDev').value }); setTimeout(loadRadioInputs, 400); };
+$('sstvRadioFilter').onchange = () => post('/api/settings', { sstv_radio_filter: $('sstvRadioFilter').value });
 $('sstvSdrMode').onchange = () => post('/api/settings', { sstv_sdr_fm: $('sstvSdrMode').value === 'fm' });
 $('sstvRxMode').onchange = async () => { try { const r = await (await fetch('/api/rig_set_mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('sstvRxMode').value})})).json(); if(!r.ok) console.warn('Radio mode:', r.error); } catch(e){} };
 $('btnSstvDecode').onclick = () => post('/api/sstv_manual', { code: +$('sstvModeSel').value });

@@ -77,6 +77,36 @@ class _Analytic:
         return (real + 1j * imag).astype(np.complex64)
 
 
+def design_prefilter(spec, sr=48000, taps=301):
+    """FIR coefficients for a radio-audio prefilter, or None for 'off'.
+    spec: 'off' | 'bp1' (1000-2500) | 'bp2' (1100-2400) | 'hp' (high-pass 900)."""
+    if not spec or spec == "off":
+        return None
+    n = np.arange(taps) - (taps - 1) / 2
+    def lp(fc):
+        h = np.sinc(2.0 * fc / sr * n) * np.hamming(taps)
+        return h / h.sum()
+    if spec == "bp1":
+        h = lp(2500) - lp(1000)
+    elif spec == "bp2":
+        h = lp(2400) - lp(1100)
+    elif spec == "hp":
+        h = -lp(900); h[(taps - 1) // 2] += 1.0
+    else:
+        return None
+    return h.astype(np.float64)
+
+
+class _StreamFIR:
+    """Streaming FIR: continuous convolution across blocks (constant group delay)."""
+    def __init__(self, h):
+        self.h = h
+        self.buf = np.zeros(len(h) - 1)
+    def __call__(self, x):
+        xb = np.concatenate([self.buf, x]); self.buf = xb[-(len(self.h) - 1):]
+        return np.convolve(xb, self.h, "valid").astype(np.float32)
+
+
 def _resample_to_48k(x, sr):
     if sr == 48000:
         return x
@@ -89,12 +119,20 @@ def _resample_to_48k(x, sr):
 
 class RadioCapture:
     """Captures mono audio from the radio and delivers 48 kHz analytic blocks to on_z()."""
-    def __init__(self, device_name, on_z, on_status=None, on_level=None, on_err=None):
+    def __init__(self, device_name, on_z, on_status=None, on_level=None, on_err=None, rec_path=None, prefilter="off"):
         self.device_name = device_name
         self.on_z = on_z
+        self.prefilter = prefilter or "off"
+        h = design_prefilter(self.prefilter)
+        self.filt = _StreamFIR(h) if h is not None else None
         self.on_status = on_status or (lambda m: None)
         self.on_level = on_level or (lambda lvl: None)
         self.on_err = on_err or (lambda m: None)
+        self.rec_path = rec_path                        # one-shot debug WAV of the real 48k audio
+        self._rec = [] if rec_path else None
+        self._rec_n = 0
+        self._rec_max = 16 * 48000
+        self._rec_done = False
         self.q = queue.Queue(maxsize=64)
         self.stream = None
         self.worker = None
@@ -137,6 +175,14 @@ class RadioCapture:
                     self.on_level(self.level)
                 if self.sr != 48000:
                     x = _resample_to_48k(x, self.sr)
+                f = self.filt                                      # selectable prefilter (band-pass / high-pass)
+                if f is not None:
+                    x = f(x)
+                if self._rec is not None and not self._rec_done:   # one-shot debug capture of real audio
+                    self._rec.append(x.astype(np.float32).copy())
+                    self._rec_n += len(x)
+                    if self._rec_n >= self._rec_max:
+                        self._save_rec()
                 self.on_z(self.ana(x))
             except Exception as e:
                 import time as _t, traceback
@@ -150,6 +196,27 @@ class RadioCapture:
                 self._diag_t = _t2.time()
                 if self._over or self._drop:
                     self.on_err(f"SSTV radio audio health: input_overflows={self._over} dropped_blocks={self._drop} qsize={self.q.qsize()}")
+
+    def set_prefilter(self, spec):
+        """Change the prefilter live (no stream reopen)."""
+        self.prefilter = spec or "off"
+        h = design_prefilter(self.prefilter)
+        self.filt = _StreamFIR(h) if h is not None else None
+        self.on_status(f"SSTV prefilter: {self.prefilter}")
+
+    def _save_rec(self):
+        self._rec_done = True
+        try:
+            import wave
+            data = np.concatenate(self._rec)
+            pcm = np.clip(data * 32767.0, -32768, 32767).astype("<i2")
+            with wave.open(self.rec_path, "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000)
+                w.writeframes(pcm.tobytes())
+            self.on_err(f"SSTV radio debug audio saved: {self.rec_path} ({len(data)/48000:.1f}s)")
+        except Exception as e:
+            self.on_err(f"SSTV radio debug audio save failed: {e!r}")
+        self._rec = None
 
     def _open(self, sd, dev):
         """Open the input stream, trying 48k then the device default. Returns the opened stream."""
