@@ -796,11 +796,12 @@
   .freqdigits .gap{width:9px}
   /* keep the tube look on hover/selection (override the old green theme states), warm highlight only */
   .freqdigits .d:hover{background:var(--tube);filter:brightness(1.14)}
-  .freqdigits .d.sel{background:var(--tube);filter:brightness(1.34) saturate(1.08);
+  /* selected digit: just an amber border, no extra brightness */
+  .freqdigits .d.sel{background:var(--tube);filter:none;
       box-shadow:inset 0 1px 1px rgba(255,195,135,.15), inset 0 -7px 13px rgba(0,0,0,.62),
-                 inset 0 0 10px rgba(0,0,0,.45), 0 0 13px rgba(255,120,30,.55);
-      outline:1px solid rgba(255,160,70,.6);outline-offset:-1px}
-  .freqdigits:focus .d.sel{background:var(--tube);filter:brightness(1.55) saturate(1.1)}
+                 inset 0 0 10px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.55);
+      outline:1.5px solid rgba(255,160,70,.75);outline-offset:-1px}
+  .freqdigits:focus .d.sel{background:var(--tube);filter:none;outline-color:rgba(255,175,85,.95)}
   .lcd small{color:#cf7a30;text-shadow:0 0 6px rgba(255,110,20,.5)}
   /* buttons: subtle gradient, crisper states */
   .btn{background:linear-gradient(180deg,#232c38,#1b222c);border:1px solid var(--line);border-radius:9px;
