@@ -261,21 +261,27 @@ class SSTVDecoder:
     def _find_sync(self, pred):
         m = self.mode
         sl = int(m["sync"] * FS / 1000)
-        w = int(0.004 * FS)                              # +/- 4 ms search window
+        # Wide window to ACQUIRE the first syncs (a real transmission's sync can sit well off the
+        # predicted position), then a tight window to TRACK once the timing is locked.
+        acq = len(self.found) < 3
+        w = int((0.030 if acq else 0.004) * FS)          # +/- 30 ms acquiring, +/- 4 ms tracking
         a = int(round(pred)) - self.base - w
+        a = max(0, a)                                    # keep the window on the retained track
         b = a + 2 * w + sl + 1
-        if a < 0 or b > len(self.track):
+        if b > len(self.track):
             return None
         q = (self.track[a:b] - self.offset < 1350).astype(np.float32)
         cs = np.concatenate(([0.0], np.cumsum(q)))
-        k = np.arange(0, 2 * w + 1)
+        k = np.arange(0, b - a - sl)
         score = (cs[k + sl] - cs[k]) / sl
-        j = int(np.argmax(score))
-        if score[j] < 0.6:
+        good = np.flatnonzero(score >= 0.6)
+        if len(good) == 0:
             return None
-        # sub-sample: centre of the run of best scores
-        best = np.flatnonzero(score >= score[j] - 0.02)
-        best = best[(best >= j - 3) & (best <= j + 3)]
+        # pick the qualifying sync-length pulse NEAREST the prediction - not the earliest, so an
+        # adjacent low-tone run (e.g. the VIS stop bit before line 0's sync) can't capture it.
+        pk = int(round(pred)) - self.base - a            # prediction's index within the window
+        j = int(good[np.argmin(np.abs(good - pk))])
+        best = good[(good >= j - 3) & (good <= j + 3)]
         return self.base + a + float(best.mean())
 
     def _pixels(self, sync_abs, start_ms, dur_ms, width):
@@ -298,7 +304,8 @@ class SSTVDecoder:
             if pred - self.base + (last_end + 6) * FS / 1000 > len(self.track):
                 break                                           # not all of this line has arrived yet
             pos = self._find_sync(pred)
-            if pos is not None and abs(pos - pred) < 0.004 * FS:
+            tol = (0.030 if len(self.found) < 3 else 0.004) * FS   # match the acquire/track window
+            if pos is not None and abs(pos - pred) < tol:
                 self.found.append((i, pos))
                 self.found = self.found[-60:]
                 self.fails = 0
