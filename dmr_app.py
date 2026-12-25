@@ -5259,6 +5259,10 @@ def main():
         log(f"SoapySDR not importable: {e}")
     if args.open:
         open_window(url)
+    try:
+        app._sstv_audio_sync()   # arm radio-audio SSTV capture now if the saved config selects it
+    except Exception as e:
+        log(f"SSTV radio audio init: {e}")
     srv.serve_forever()
 
 
