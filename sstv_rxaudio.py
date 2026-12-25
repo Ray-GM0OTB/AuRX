@@ -151,22 +151,43 @@ class RadioCapture:
                 if self._over or self._drop:
                     self.on_err(f"SSTV radio audio health: input_overflows={self._over} dropped_blocks={self._drop} qsize={self.q.qsize()}")
 
-    def start(self):
-        import sounddevice as sd
-        dev, name = find_audio_in(self.device_name)
-        self.sr = 48000
+    def _open(self, sd, dev):
+        """Open the input stream, trying 48k then the device default. Returns the opened stream."""
         try:
-            self.stream = sd.InputStream(device=dev, samplerate=48000, channels=1,
-                                         dtype="float32", blocksize=4800, callback=self._cb)
+            self.sr = 48000
+            return sd.InputStream(device=dev, samplerate=48000, channels=1,
+                                  dtype="float32", blocksize=4800, callback=self._cb)
         except Exception:
             info = sd.query_devices(dev)
             self.sr = int(round(info.get("default_samplerate", 48000))) or 48000
-            self.stream = sd.InputStream(device=dev, samplerate=self.sr, channels=1,
-                                         dtype="float32", blocksize=0, callback=self._cb)
+            return sd.InputStream(device=dev, samplerate=self.sr, channels=1,
+                                  dtype="float32", blocksize=0, callback=self._cb)
+
+    def start(self):
+        import sounddevice as sd, time as _t
+        dev, name = find_audio_in(self.device_name)
+        # CoreAudio can reject a reopen that follows a close too quickly (PaErrorCode -9986 /
+        # AUHAL -10851), so settle and retry rather than failing the whole capture.
+        last = None
+        for attempt in range(5):
+            try:
+                self.stream = self._open(sd, dev)
+                self.stream.start()
+                break
+            except Exception as e:
+                last = e
+                try:
+                    if self.stream:
+                        self.stream.close()
+                except Exception:
+                    pass
+                self.stream = None
+                _t.sleep(0.5)                 # let the device finish releasing, then retry
+        if self.stream is None:
+            raise last
         self.running = True
         self.worker = threading.Thread(target=self._run, daemon=True)
         self.worker.start()
-        self.stream.start()
         self.on_status(f"SSTV audio from {name}" + ("" if self.sr == 48000 else f" ({self.sr}->48k)"))
         return name
 
