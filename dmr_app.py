@@ -1273,9 +1273,9 @@ class Decoder:
         if subprocess.run([pa, "--check"], env=env, capture_output=True, **NOWIN).returncode == 0:
             for _ in range(40):
                 if not pactl0 or subprocess.run([pactl0, "info"], env=env, capture_output=True, **NOWIN).returncode == 0:
-                    return True
+                    self._mute_stream_restore(); return True
                 time.sleep(0.25)
-            return True
+            self._mute_stream_restore(); return True
         # Not "-D": daemon mode forks, and CoreAudio doesn't survive a fork on macOS.
         plog = (DATA_DIR / "pulseaudio.log") if IS_WIN else (Path.home() / "Library" / "Logs" / "DMR-pulseaudio.log")
         plog.parent.mkdir(parents=True, exist_ok=True)
@@ -1306,7 +1306,18 @@ class Decoder:
         msg = "PulseAudio started" if ok else f"PulseAudio failed to start: {tail.strip()}"
         log(msg)
         self.app.post_log(msg, "info" if ok else "warn")
+        if ok:
+            self._mute_stream_restore()
         return ok
+
+    def _mute_stream_restore(self):
+        """AuRX runs its own PulseAudio. module-stream-restore remembers a sink per stream name
+        and silently overrides our device choice (so the audio-output selector seems to do nothing,
+        notably on DMR). Unload it so --device / the default sink are authoritative."""
+        try:
+            self._pactl("unload-module", "module-stream-restore")
+        except Exception:
+            pass
 
     # ---- audio output device (PulseAudio sink)
     def _pactl(self, *args):
