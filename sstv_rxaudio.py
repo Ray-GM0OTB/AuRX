@@ -16,16 +16,34 @@ import numpy as np
 
 
 def find_audio_in(wanted=""):
-    """Index+name of the radio's input device. Prefers 'USB Audio CODEC'."""
+    """Index+name of the radio's input device.
+
+    `wanted` may be an explicit device index ("3" or "3: USB Audio CODEC"), an exact
+    name, or "" / "auto" to auto-pick the first 'USB Audio CODEC' input. The index form
+    is what disambiguates several identically-named 'USB Audio CODEC' inputs.
+    """
     import sounddevice as sd
     devs = [(i, d["name"]) for i, d in enumerate(sd.query_devices()) if d["max_input_channels"] > 0]
-    if wanted and wanted not in ("", "auto", "Auto"):
-        for i, n in devs:
-            if n == wanted:
+    w = "" if wanted is None else str(wanted).strip()
+    if w and w.lower() != "auto":
+        head = w.split(":", 1)[0].strip()          # explicit index, optionally "3: Name"
+        if head.isdigit():
+            idx = int(head)
+            for i, n in devs:
+                if i == idx:
+                    return i, n
+        for i, n in devs:                          # exact name
+            if n == w:
                 return i, n
-    for i, n in devs:
+        for i, n in devs:                          # substring
+            if w.lower() in n.lower():
+                return i, n
+    for i, n in devs:                              # auto: first USB Audio CODEC
         if "usb audio codec" in " ".join(n.lower().split()):
             return i, n
+    if devs:
+        raise RuntimeError("radio audio input not found - pick it in the SSTV panel. Inputs: "
+                           + "; ".join(f"{i}:{n}" for i, n in devs))
     raise RuntimeError("radio audio input not found - is the radio's USB cable connected?")
 
 

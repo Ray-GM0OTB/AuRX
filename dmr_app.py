@@ -184,6 +184,7 @@ DEFAULTS = {
     "tx_rig_mode": "usbd",     # set the radio's mode before TX: none / fm / usb / usbd (USB-data)
     "sstv_audio_src": "sdr",   # SSTV receive audio source: sdr (the SDR) or radio (radio's USB sound card)
     "sstv_sdr_fm": False,      # when decoding SSTV from the SDR: False = SSB, True = FM (e.g. 2m FM SSTV)
+    "sstv_radio_dev": "",      # SSTV radio-audio input device ("" = auto -> first "USB Audio CODEC"; or "idx: name")
     "tx_protocol": "civ",      # rig control protocol: civ (Icom CI-V) or yaesu (Yaesu CAT)
     "tx_preset": "IC-9700",    # name of the active radio preset
     "tx_presets": [            # saved radio profiles (switch radios in one click)
@@ -3304,15 +3305,23 @@ class App:
                 self.post_log("SSTV radio audio needs the 'sounddevice' package", "warn")
                 return
             try:
+                ins = sstv_rxaudio.list_audio_in()
+                log("SSTV radio audio inputs: " + ("; ".join(f"{i}:{n}" for i, n in ins) or "none"))
+            except Exception:
+                pass
+            dev = self.cfg.get("sstv_radio_dev", "")      # "" = auto; else "idx: name"
+            try:
                 cap = sstv_rxaudio.RadioCapture(
-                    "",  # auto: the radio's "USB Audio CODEC" input
+                    dev,
                     on_z=lambda z: self._sstv_events(self.sstv.feed(z)),
                     on_status=lambda m: self.post_log(m, "info"),
                     on_level=lambda lvl: self.emit("sstv_rxlevel", {"level": round(lvl, 4)}))
-                cap.start()
+                name = cap.start()
                 self.sstv_radio_cap = cap
+                log(f"SSTV radio audio capturing from: {name}  (selection: {dev or 'auto'})")
             except Exception as e:
                 self.post_log(f"SSTV radio audio could not start: {e}", "warn")
+                log(f"SSTV radio audio could not start: {e}")
                 self.sstv_radio_cap = None
         elif not want and self.sstv_radio_cap is not None:
             try:
@@ -4050,7 +4059,13 @@ class App:
         if any(k in changes for k in ("tx_civ_baud", "tx_civ_addr", "tx_civ_port")):
             self._civ_close()                       # reopen with the new CI-V settings on the next poll
             self._civ_last_freq = 0
-        if any(k in changes for k in ("dsd_mode", "sstv_audio_src")):
+        if "sstv_radio_dev" in changes and self.sstv_radio_cap is not None:
+            try:
+                self.sstv_radio_cap.stop()          # device changed -> reopen on the new one
+            except Exception:
+                pass
+            self.sstv_radio_cap = None
+        if any(k in changes for k in ("dsd_mode", "sstv_audio_src", "sstv_radio_dev")):
             self._sstv_audio_sync()                 # start/stop radio-audio capture for SSTV
         if not internal:
             save_cfg(self.cfg)
@@ -4783,6 +4798,21 @@ def make_handler(app: App):
                 self._json(app.sdr_devices())
             elif self.path == "/api/audio_devices":
                 self._json({"sinks": app.decoder.sinks(), "current": app.cfg.get("audio_out", "")})
+            elif self.path == "/api/audio_inputs":
+                try:
+                    ins = [{"id": str(i), "name": n} for i, n in sstv_rxaudio.list_audio_in()]
+                except Exception as e:
+                    ins = []
+                active = ""
+                cap = getattr(app, "sstv_radio_cap", None)
+                if cap is not None:
+                    try:
+                        import sounddevice as sd
+                        di, dn = sstv_rxaudio.find_audio_in(app.cfg.get("sstv_radio_dev", ""))
+                        active = f"{di}: {dn}"
+                    except Exception:
+                        active = ""
+                self._json({"inputs": ins, "current": app.cfg.get("sstv_radio_dev", ""), "active": active})
             elif self.path.startswith("/api/lookup?id="):
                 rid = self.path.split("=", 1)[1].upper()
                 if rid.isdigit():
