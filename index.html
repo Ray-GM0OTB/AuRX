@@ -762,6 +762,24 @@
   /* a deeper, richer frequency readout */
   .lcd{background:linear-gradient(180deg,#081a12,#050e09);
       box-shadow:inset 0 0 20px rgba(0,0,0,.6), inset 0 1px 0 rgba(62,230,168,.09)}
+
+  /* --- retro Nixie-tube frequency readout: warm neon-orange digits glowing on dark glass --- */
+  .lcd{background:radial-gradient(120% 150% at 50% 125%, #1d0e05 0%, #0a0503 58%, #050302 100%);
+      border-color:#3a2412;
+      box-shadow:inset 0 0 28px rgba(0,0,0,.74), inset 0 1px 0 rgba(255,150,60,.10)}
+  .lcd::after{background:
+      radial-gradient(85% 80% at 50% 118%, rgba(255,120,30,.18), transparent 62%),
+      radial-gradient(140% 120% at 50% 120%, rgba(0,0,0,.45), transparent 55%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.13) 0 1px, transparent 1px 3px);
+      opacity:.8}
+  .freqdigits, .lcd input{color:#ff7a22;letter-spacing:2px;font-weight:700;
+      text-shadow:0 0 5px rgba(255,140,45,.95), 0 0 12px rgba(255,95,15,.72),
+                  0 0 24px rgba(255,70,0,.46), 0 0 46px rgba(255,60,0,.26)}
+  .freqdigits .pt{color:#ff7a22;opacity:.95}
+  .freqdigits .d:hover{background:rgba(255,120,30,.14)}
+  .freqdigits .d.sel{background:rgba(255,120,30,.26);box-shadow:inset 0 -3px 0 #ff7a22}
+  .freqdigits:focus .d.sel{background:rgba(255,120,30,.42)}
+  .lcd small{color:#cf7a30;text-shadow:0 0 6px rgba(255,110,20,.5)}
   /* buttons: subtle gradient, crisper states */
   .btn{background:linear-gradient(180deg,#232c38,#1b222c);border:1px solid var(--line);border-radius:9px;
       box-shadow:0 1px 0 rgba(255,255,255,.03) inset;transition:background .15s,border-color .15s,transform .06s,box-shadow .15s}
@@ -1787,6 +1805,14 @@ function makeTopDropdown(sel){
   // close if the *page* scrolls, but NOT when scrolling inside the dropdown itself
   window.addEventListener('scroll', e => { if (open && !pop.contains(e.target)) close(); }, true);
 }
+// list the modes alphabetically (both the native select and the custom dropdown read this order)
+(function(){
+  const sel=$('modeSel'), cur=sel.value;
+  [...sel.options]
+    .sort((a,b)=>a.textContent.localeCompare(b.textContent, undefined, {sensitivity:'base', numeric:true}))
+    .forEach(o=>sel.appendChild(o));
+  sel.value=cur;
+})();
 makeTopDropdown($('modeSel'));
 // help: the user guide (help.html) in a dialog; F1 opens it, a mode-specific section when there is one
 const HELPSEC = {dmr:'dmr', dstar:'dmr', ysf:'dmr', m17:'dmr', dpmr:'dmr', p25:'dmr', nxdn48:'dmr', nxdn96:'dmr', adsb:'air', acars:'air', tetra:'tetra', auto:'auto', fm:'fm', am:'fm', usb:'fm', lsb:'fm', cw:'cw', rtty:'rtty',
