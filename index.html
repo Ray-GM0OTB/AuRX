@@ -141,6 +141,7 @@
 
   .side{gap:10px;min-height:0}
   .list{overflow:auto;flex:1}
+  .heardp .list{flex:0 1 auto;resize:vertical;min-height:140px;max-height:74vh}   /* drag the Last Heard list taller/shorter */
   #btnMemScan.on{border-color:var(--warn);color:var(--warn);background:#2a2113}
   .mem .sc{margin:0;accent-color:var(--accent)}
   .mem .ago{font:11px var(--mono);color:var(--dim);min-width:44px;text-align:right}
@@ -924,6 +925,7 @@
       <h2>Spectrum <span class="spacer"></span><label style="text-transform:none;letter-spacing:0;font-weight:500;display:flex;align-items:center;gap:5px" title="Width of the spectrum and waterfall">Span <select id="spanSel" class="spansel" title="Wider spans run the SDR at a higher sample rate (RSP up to 7.5 MHz, RTL-SDR up to 1.5 MHz)"><option value="150000">150 kHz</option></select></label><label style="text-transform:none;letter-spacing:0;font-weight:500;display:flex;align-items:center;gap:5px;margin-left:8px" title="SDR sample rate. Auto picks the lowest rate that fits the span. Forcing a rate sets the maximum span and the processing load; it is ignored for ADS-B and FM Broadcast.">Rate <select id="rateSel" class="spansel"><option value="0">Auto</option></select></label><label style="text-transform:none;letter-spacing:0;font-weight:500;display:flex;align-items:center;gap:5px;margin-left:8px" title="Waterfall colour palette">Colour <select id="wfPal" class="spansel"><option value="classic">Classic</option><option value="blue">Blue</option><option value="inferno">Inferno</option><option value="viridis">Viridis</option><option value="magma">Magma</option><option value="green">Green</option><option value="amber">Amber</option><option value="mono">Grey</option></select></label><label style="text-transform:none;letter-spacing:0;font-weight:500;display:flex;align-items:center;gap:5px;margin-left:8px" title="Waterfall brightness — shifts the noise-floor reference. Higher lifts weaker signals into colour.">Bright <input type="range" class="pslider" id="wfBright" min="-24" max="24" step="1" value="0" style="width:68px"></label><label style="text-transform:none;letter-spacing:0;font-weight:500;display:flex;align-items:center;gap:5px;margin-left:6px" title="Waterfall gain — contrast of the colour scale. Higher compresses the range so signals stand out more.">Gain <input type="range" class="pslider" id="wfGain" min="0" max="100" step="1" value="50" style="width:68px"></label><label style="text-transform:none;letter-spacing:0;font-weight:500;display:flex;align-items:center;gap:5px;margin-left:6px" title="Waterfall scroll speed. Right = faster (a new line every frame); left slows the scroll so signals stay on screen longer. The spectrum and S-meter stay live either way.">Speed <input type="range" class="pslider" id="wfSpeed" min="0" max="100" step="1" value="100" style="width:68px"></label></h2>
       <div class="scope" id="scope">
         <canvas id="spec"></canvas>
+        <div class="wfgrip specgrip" id="specGrip" title="Drag to resize the spectrum height — double-click to reset"></div>
         <canvas id="wf"></canvas>
         <div id="hover"></div><div id="hoverlbl"></div>
         <div class="hint">click to tune</div>
@@ -2086,6 +2088,19 @@ window.addEventListener('resize', () => { sizeCanvases(); if (lastSpec) drawSpec
   const move = e => { if (!dragging) return; apply(sh + (e.clientY - sy), false); };
   const up = () => { if (!dragging) return; dragging = false; grip.classList.remove('drag'); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); try { localStorage.setItem('aurx_wf_h', parseInt(wf.style.height) || DEF); } catch(e){} };
   grip.addEventListener('pointerdown', e => { e.preventDefault(); dragging = true; sy = e.clientY; sh = wf.getBoundingClientRect().height; grip.classList.add('drag'); document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); });
+  grip.addEventListener('dblclick', () => apply(DEF, true));
+})();
+
+// drag the grip below the spectrum to resize its height (persisted)
+(function(){
+  const grip = $('specGrip'); if (!grip) return;
+  const DEF = 170, MIN = 70, MAX = 700;
+  function apply(h, save){ h = Math.max(MIN, Math.min(MAX, Math.round(h))); spec.style.flex = 'none'; spec.style.height = h + 'px'; sizeCanvases(); if (lastSpec) drawSpec(lastSpec, false); if (save) { try { localStorage.setItem('aurx_spec_h', h); } catch(e){} } }
+  try { const h = +localStorage.getItem('aurx_spec_h'); if (h >= MIN && h <= MAX) { spec.style.flex = 'none'; spec.style.height = h + 'px'; } } catch(e){}
+  let sy = 0, sh = 0, dragging = false;
+  const move = e => { if (!dragging) return; apply(sh + (e.clientY - sy), false); };
+  const up = () => { if (!dragging) return; dragging = false; grip.classList.remove('drag'); document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up); try { localStorage.setItem('aurx_spec_h', parseInt(spec.style.height) || DEF); } catch(e){} };
+  grip.addEventListener('pointerdown', e => { e.preventDefault(); dragging = true; sy = e.clientY; sh = spec.getBoundingClientRect().height; grip.classList.add('drag'); document.addEventListener('pointermove', move); document.addEventListener('pointerup', up); });
   grip.addEventListener('dblclick', () => apply(DEF, true));
 })();
 
