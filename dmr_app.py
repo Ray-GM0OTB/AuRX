@@ -5215,11 +5215,10 @@ def _win_browser():
 def open_window(url):
     chrome = "/Applications/Google Chrome.app"
     prof = DATA_DIR / "window"
-    # Size the window only on the very first run; afterwards omit --window-size so Chrome
-    # restores (remembers) whatever size/position the user last left it at. The window is
-    # always resizable - forcing a size every launch is what stopped the resize sticking.
-    first_run = not prof.exists()
-    size = ["--window-size=1280,860"] if first_run else []
+    # Open maximized (fills the screen) so the window is never cramped and adapts to any monitor.
+    # It stays fully resizable - the user can drag it to any size afterwards. A large --window-size
+    # is passed too as a fallback for the rare case a browser ignores --start-maximized.
+    size = ["--start-maximized", "--window-size=1600,1000"]
     if IS_WIN:
         b = _win_browser()
         if b:
@@ -5229,7 +5228,7 @@ def open_window(url):
         else:
             webbrowser.open(url)
     elif sys.platform == "darwin" and os.path.isdir(chrome):
-        # app-mode window with its own profile (so it remembers its size), no tabs or address bar
+        # app-mode window with its own profile, no tabs or address bar
         subprocess.Popen(["open", "-na", chrome, "--args", f"--app={url}", f"--user-data-dir={prof}",
                           "--no-first-run", "--no-default-browser-check"] + size)
     else:
