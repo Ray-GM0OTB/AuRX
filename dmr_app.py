@@ -187,15 +187,13 @@ DEFAULTS = {
     "sstv_radio_dev": "",      # SSTV radio-audio input device ("" = auto -> first "USB Audio CODEC"; or "idx: name")
     "sstv_radio_filter": "off", # radio-audio prefilter: off / bp1 (1000-2500) / bp2 (1100-2400) / hp (high-pass 900)
     "sstv_debug_rec": False,   # when true, save the first 16s of radio SSTV audio to ~/Library/Logs for diagnosis
-    # SSTV TX text overlay (e.g. callsign) - composited onto the picture client-side before sending
-    "tx_text": "",
-    "tx_text_color": "#ffff00",
-    "tx_text_size": 28,
-    "tx_text_font": "sans",    # sans / serif / mono / impact
-    "tx_text_bold": True,
-    "tx_text_outline": True,
-    "tx_text_x": 0.04,         # position as a fraction of width/height (0..1), draggable on the preview
-    "tx_text_y": 0.90,
+    # SSTV TX text overlay (e.g. callsign) - up to 3 lines, composited onto the picture client-side.
+    # Each: {text, color, size, font (sans/serif/mono/impact), bold, outline, x, y} - x/y are 0..1 fractions.
+    "tx_lines": [
+        {"text": "", "color": "#ffff00", "size": 28, "font": "sans", "bold": True, "outline": True, "x": 0.04, "y": 0.90},
+        {"text": "", "color": "#ffffff", "size": 22, "font": "sans", "bold": True, "outline": True, "x": 0.04, "y": 0.80},
+        {"text": "", "color": "#ffffff", "size": 22, "font": "sans", "bold": True, "outline": True, "x": 0.04, "y": 0.70},
+    ],
     "tx_protocol": "civ",      # rig control protocol: civ (Icom CI-V) or yaesu (Yaesu CAT)
     "tx_preset": "IC-9700",    # name of the active radio preset
     "tx_presets": [            # saved radio profiles (switch radios in one click)

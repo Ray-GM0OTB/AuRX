@@ -1103,6 +1103,8 @@
             </div></div>
           <div class="sstvtxwarn" id="sstvTxDeps" style="display:none"></div>
           <div class="sstvtxrow"><label>Text</label>
+            <select id="sstvTxLine" class="spansel" style="width:72px" title="Edit which line (up to 3). Each line has its own style and position.">
+              <option value="0">Line 1</option><option value="1">Line 2</option><option value="2">Line 3</option></select>
             <input id="sstvTxText" class="spansel" style="max-width:150px" placeholder="e.g. GM0OTB" maxlength="40">
             <input type="color" id="sstvTxTextColor" class="spansel" style="width:40px;padding:2px" title="Text colour">
             <select id="sstvTxTextFont" class="spansel" style="max-width:110px" title="Font">
@@ -4053,31 +4055,43 @@ $('sstvSlantDn').onclick = () => nudgeSlant(-1);
   let img=null, txBusy=false;
   const mdims = () => DIMS[$('sstvTxMode').value] || [320,256];
 
-  // --- TX text overlay (e.g. callsign) ---
-  let txText='', txColor='#ffff00', txSize=28, txFont='sans', txBold=true, txOutline=true, txX=0.04, txY=0.90;
+  // --- TX text overlay (e.g. callsign) - up to 3 independent lines ---
   const TXFONTS={sans:'Helvetica, Arial, sans-serif', serif:'Georgia, "Times New Roman", serif',
                  mono:'"Courier New", monospace', impact:'Impact, "Arial Black", sans-serif'};
+  const txDefLine=(i)=>({text:'',color:i?'#ffffff':'#ffff00',size:i?22:28,font:'sans',bold:true,outline:true,x:0.04,y:0.90-i*0.10});
+  let txLines=[txDefLine(0),txDefLine(1),txDefLine(2)], txSel=0;
   function drawOverlay(c,w,h){
-    const t=(txText||'').trim(); if(!t) return;
-    c.save();
-    c.font=(txBold?'bold ':'')+Math.round(txSize)+'px '+(TXFONTS[txFont]||'sans-serif');
-    c.textAlign='left'; c.textBaseline='middle';
-    const x=txX*w, y=txY*h;
-    if(txOutline){ c.lineWidth=Math.max(2,txSize/7); c.lineJoin='round'; c.strokeStyle='rgba(0,0,0,0.92)'; c.strokeText(t,x,y); }
-    c.fillStyle=txColor; c.fillText(t,x,y);
-    c.restore();
+    for(const L of txLines){
+      const t=(L.text||'').trim(); if(!t) continue;
+      c.save();
+      c.font=(L.bold?'bold ':'')+Math.round(L.size)+'px '+(TXFONTS[L.font]||'sans-serif');
+      c.textAlign='left'; c.textBaseline='middle';
+      const x=L.x*w, y=L.y*h;
+      if(L.outline){ c.lineWidth=Math.max(2,L.size/7); c.lineJoin='round'; c.strokeStyle='rgba(0,0,0,0.92)'; c.strokeText(t,x,y); }
+      c.fillStyle=L.color; c.fillText(t,x,y);
+      c.restore();
+    }
+  }
+  function txLoadControls(){
+    const L=txLines[txSel];
+    $('sstvTxLine').value=String(txSel);
+    $('sstvTxText').value=L.text; $('sstvTxTextColor').value=L.color; $('sstvTxTextSize').value=L.size;
+    $('sstvTxTextFont').value=L.font; $('sstvTxTextBold').checked=L.bold; $('sstvTxTextOutline').checked=L.outline;
   }
   function txInitFromCfg(){
     const c=(window.S&&S.cfg)||{};
-    txText=c.tx_text||''; txColor=c.tx_text_color||'#ffff00'; txSize=+c.tx_text_size||28;
-    txFont=c.tx_text_font||'sans'; txBold=c.tx_text_bold!==false; txOutline=c.tx_text_outline!==false;
-    txX=(c.tx_text_x!=null?+c.tx_text_x:0.04); txY=(c.tx_text_y!=null?+c.tx_text_y:0.90);
-    $('sstvTxText').value=txText; $('sstvTxTextColor').value=txColor; $('sstvTxTextSize').value=txSize;
-    $('sstvTxTextFont').value=txFont; $('sstvTxTextBold').checked=txBold; $('sstvTxTextOutline').checked=txOutline;
+    if(Array.isArray(c.tx_lines) && c.tx_lines.length){
+      txLines=[0,1,2].map(i=>Object.assign(txDefLine(i), c.tx_lines[i]||{}));
+    } else {  // migrate from the earlier single-line settings, if present
+      txLines=[txDefLine(0),txDefLine(1),txDefLine(2)];
+      if(c.tx_text!=null){ Object.assign(txLines[0],{text:c.tx_text||'',color:c.tx_text_color||'#ffff00',
+        size:+c.tx_text_size||28,font:c.tx_text_font||'sans',bold:c.tx_text_bold!==false,
+        outline:c.tx_text_outline!==false,x:c.tx_text_x!=null?+c.tx_text_x:0.04,y:c.tx_text_y!=null?+c.tx_text_y:0.90}); }
+    }
+    txSel=0; txLoadControls();
   }
-  function txSave(){ post('/api/settings',{tx_text:txText,tx_text_color:txColor,tx_text_size:Math.round(txSize),
-    tx_text_font:txFont,tx_text_bold:txBold,tx_text_outline:txOutline,
-    tx_text_x:+txX.toFixed(4),tx_text_y:+txY.toFixed(4)}); }
+  function txSave(){ post('/api/settings',{tx_lines:txLines.map(L=>({text:L.text,color:L.color,size:Math.round(L.size),
+    font:L.font,bold:L.bold,outline:L.outline,x:+(+L.x).toFixed(4),y:+(+L.y).toFixed(4)}))}); }
 
   function testCard(c,w,h){
     const cols=[[255,255,255],[255,255,0],[0,255,255],[0,255,0],[255,0,255],[255,0,0],[0,0,255],[0,0,0]];
@@ -4169,24 +4183,33 @@ $('sstvSlantDn').onclick = () => nudgeSlant(-1);
   $('sstvTxRx').onchange = () => applySource();
   $('sstvTxFile').onchange = e => { const f=e.target.files[0]; if (f) loadImg(URL.createObjectURL(f)); };
 
-  // text-overlay controls
-  $('sstvTxText').oninput = () => { txText=$('sstvTxText').value; draw(); };
-  $('sstvTxText').onchange = () => { txText=$('sstvTxText').value; txSave(); };
-  $('sstvTxTextColor').oninput = () => { txColor=$('sstvTxTextColor').value; draw(); };
+  // text-overlay controls act on the currently-selected line
+  const curL = () => txLines[txSel];
+  $('sstvTxLine').onchange = () => { txSel=+$('sstvTxLine').value||0; txLoadControls(); };
+  $('sstvTxText').oninput = () => { curL().text=$('sstvTxText').value; draw(); };
+  $('sstvTxText').onchange = txSave;
+  $('sstvTxTextColor').oninput = () => { curL().color=$('sstvTxTextColor').value; draw(); };
   $('sstvTxTextColor').onchange = txSave;
-  $('sstvTxTextFont').onchange = () => { txFont=$('sstvTxTextFont').value; draw(); txSave(); };
-  $('sstvTxTextSize').oninput = () => { txSize=+$('sstvTxTextSize').value||28; draw(); };
+  $('sstvTxTextFont').onchange = () => { curL().font=$('sstvTxTextFont').value; draw(); txSave(); };
+  $('sstvTxTextSize').oninput = () => { curL().size=+$('sstvTxTextSize').value||28; draw(); };
   $('sstvTxTextSize').onchange = txSave;
-  $('sstvTxTextBold').onchange = () => { txBold=$('sstvTxTextBold').checked; draw(); txSave(); };
-  $('sstvTxTextOutline').onchange = () => { txOutline=$('sstvTxTextOutline').checked; draw(); txSave(); };
-  // drag the text on the preview to position it anywhere
+  $('sstvTxTextBold').onchange = () => { curL().bold=$('sstvTxTextBold').checked; draw(); txSave(); };
+  $('sstvTxTextOutline').onchange = () => { curL().outline=$('sstvTxTextOutline').checked; draw(); txSave(); };
+  // drag any line's text on the preview to position it; grabs the nearest non-empty line
   let txDrag=false;
-  const txPos = e => { const r=cv.getBoundingClientRect();
-    txX=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)); txY=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)); };
+  const relPos = e => { const r=cv.getBoundingClientRect();
+    return [Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)), Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))]; };
   cv.style.cursor='move';
-  cv.addEventListener('pointerdown', e => { if(!(txText||'').trim()) return; txDrag=true;
-    try{cv.setPointerCapture(e.pointerId);}catch(_){} txPos(e); draw(); e.preventDefault(); });
-  cv.addEventListener('pointermove', e => { if(txDrag){ txPos(e); draw(); } });
+  cv.addEventListener('pointerdown', e => {
+    const [fx,fy]=relPos(e);
+    let best=-1, bd=1e9;
+    txLines.forEach((L,i)=>{ if((L.text||'').trim()){ const d=Math.hypot(L.x-fx,L.y-fy); if(d<bd){bd=d;best=i;} }});
+    if(best<0) return;                       // nothing to drag
+    txSel=best; txLoadControls(); txDrag=true;
+    try{cv.setPointerCapture(e.pointerId);}catch(_){}
+    curL().x=fx; curL().y=fy; draw(); e.preventDefault();
+  });
+  cv.addEventListener('pointermove', e => { if(txDrag){ const [fx,fy]=relPos(e); curL().x=fx; curL().y=fy; draw(); } });
   cv.addEventListener('pointerup', () => { if(txDrag){ txDrag=false; txSave(); } });
 
   function b64(u8){ let s=''; const CH=0x8000; for (let i=0;i<u8.length;i+=CH) s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH)); return btoa(s); }
