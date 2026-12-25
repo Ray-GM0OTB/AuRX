@@ -1102,6 +1102,16 @@
               <div class="sstvtxstat" id="sstvTxMsg">Ready.</div>
             </div></div>
           <div class="sstvtxwarn" id="sstvTxDeps" style="display:none"></div>
+          <div class="sstvtxrow"><label>Text</label>
+            <input id="sstvTxText" class="spansel" style="max-width:150px" placeholder="e.g. GM0OTB" maxlength="40">
+            <input type="color" id="sstvTxTextColor" class="spansel" style="width:40px;padding:2px" title="Text colour">
+            <select id="sstvTxTextFont" class="spansel" style="max-width:110px" title="Font">
+              <option value="sans">Sans</option><option value="serif">Serif</option><option value="mono">Mono</option><option value="impact">Impact</option></select>
+            <input type="number" id="sstvTxTextSize" class="spansel" style="width:56px" min="8" max="96" step="1" title="Font size (pixels)">
+            <label style="min-width:0;color:var(--text);display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="sstvTxTextBold"> Bold</label>
+            <label style="min-width:0;color:var(--text);display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="sstvTxTextOutline"> Outline</label></div>
+          <div class="sstvtxrow"><label></label>
+            <span class="sstvtxstat">Drag the text on the picture to position it anywhere. Leave blank for none.</span></div>
           <div class="sstvtxrow"><label>Radio</label>
             <select id="sstvTxPreset" class="spansel" title="Saved radio profiles"></select>
             <button class="btn sm" id="sstvTxPresetSave" title="Save the current settings as a preset">Save…</button></div>
@@ -4043,6 +4053,32 @@ $('sstvSlantDn').onclick = () => nudgeSlant(-1);
   let img=null, txBusy=false;
   const mdims = () => DIMS[$('sstvTxMode').value] || [320,256];
 
+  // --- TX text overlay (e.g. callsign) ---
+  let txText='', txColor='#ffff00', txSize=28, txFont='sans', txBold=true, txOutline=true, txX=0.04, txY=0.90;
+  const TXFONTS={sans:'Helvetica, Arial, sans-serif', serif:'Georgia, "Times New Roman", serif',
+                 mono:'"Courier New", monospace', impact:'Impact, "Arial Black", sans-serif'};
+  function drawOverlay(c,w,h){
+    const t=(txText||'').trim(); if(!t) return;
+    c.save();
+    c.font=(txBold?'bold ':'')+Math.round(txSize)+'px '+(TXFONTS[txFont]||'sans-serif');
+    c.textAlign='left'; c.textBaseline='middle';
+    const x=txX*w, y=txY*h;
+    if(txOutline){ c.lineWidth=Math.max(2,txSize/7); c.lineJoin='round'; c.strokeStyle='rgba(0,0,0,0.92)'; c.strokeText(t,x,y); }
+    c.fillStyle=txColor; c.fillText(t,x,y);
+    c.restore();
+  }
+  function txInitFromCfg(){
+    const c=(window.S&&S.cfg)||{};
+    txText=c.tx_text||''; txColor=c.tx_text_color||'#ffff00'; txSize=+c.tx_text_size||28;
+    txFont=c.tx_text_font||'sans'; txBold=c.tx_text_bold!==false; txOutline=c.tx_text_outline!==false;
+    txX=(c.tx_text_x!=null?+c.tx_text_x:0.04); txY=(c.tx_text_y!=null?+c.tx_text_y:0.90);
+    $('sstvTxText').value=txText; $('sstvTxTextColor').value=txColor; $('sstvTxTextSize').value=txSize;
+    $('sstvTxTextFont').value=txFont; $('sstvTxTextBold').checked=txBold; $('sstvTxTextOutline').checked=txOutline;
+  }
+  function txSave(){ post('/api/settings',{tx_text:txText,tx_text_color:txColor,tx_text_size:Math.round(txSize),
+    tx_text_font:txFont,tx_text_bold:txBold,tx_text_outline:txOutline,
+    tx_text_x:+txX.toFixed(4),tx_text_y:+txY.toFixed(4)}); }
+
   function testCard(c,w,h){
     const cols=[[255,255,255],[255,255,0],[0,255,255],[0,255,0],[255,0,255],[255,0,0],[0,0,255],[0,0,0]];
     for(let i=0;i<8;i++){ c.fillStyle='rgb('+cols[i].join(',')+')'; c.fillRect(Math.floor(i*w/8),0,Math.ceil(w/8),Math.round(h*0.75)); }
@@ -4053,6 +4089,7 @@ $('sstvSlantDn').onclick = () => nudgeSlant(-1);
     ctx.fillStyle='#07090c'; ctx.fillRect(0,0,w,h);
     if ($('sstvTxSrc').value==='test' || (!img)) { if ($('sstvTxSrc').value==='test') testCard(ctx,w,h); }
     if (img) { try { ctx.drawImage(img,0,0,w,h); } catch(e){} }
+    drawOverlay(ctx,w,h);
     $('sstvTxDur').textContent = '≈ '+(APPROX[$('sstvTxMode').value]||'?')+' s';
   }
   function loadImg(src){ const im=new Image(); im.onload=()=>{ img=im; draw(); }; im.onerror=()=>{ img=null; draw(); }; im.src=src; }
@@ -4118,6 +4155,7 @@ $('sstvSlantDn').onclick = () => nudgeSlant(-1);
 
   async function open(){
     box.classList.add('on');
+    txInitFromCfg();
     await refreshRig(); await populateRx();
     if ($('sstvTxSrc').value==='rx') applySource(); else draw();
   }
@@ -4131,11 +4169,30 @@ $('sstvSlantDn').onclick = () => nudgeSlant(-1);
   $('sstvTxRx').onchange = () => applySource();
   $('sstvTxFile').onchange = e => { const f=e.target.files[0]; if (f) loadImg(URL.createObjectURL(f)); };
 
+  // text-overlay controls
+  $('sstvTxText').oninput = () => { txText=$('sstvTxText').value; draw(); };
+  $('sstvTxText').onchange = () => { txText=$('sstvTxText').value; txSave(); };
+  $('sstvTxTextColor').oninput = () => { txColor=$('sstvTxTextColor').value; draw(); };
+  $('sstvTxTextColor').onchange = txSave;
+  $('sstvTxTextFont').onchange = () => { txFont=$('sstvTxTextFont').value; draw(); txSave(); };
+  $('sstvTxTextSize').oninput = () => { txSize=+$('sstvTxTextSize').value||28; draw(); };
+  $('sstvTxTextSize').onchange = txSave;
+  $('sstvTxTextBold').onchange = () => { txBold=$('sstvTxTextBold').checked; draw(); txSave(); };
+  $('sstvTxTextOutline').onchange = () => { txOutline=$('sstvTxTextOutline').checked; draw(); txSave(); };
+  // drag the text on the preview to position it anywhere
+  let txDrag=false;
+  const txPos = e => { const r=cv.getBoundingClientRect();
+    txX=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)); txY=Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)); };
+  cv.style.cursor='move';
+  cv.addEventListener('pointerdown', e => { if(!(txText||'').trim()) return; txDrag=true;
+    try{cv.setPointerCapture(e.pointerId);}catch(_){} txPos(e); draw(); e.preventDefault(); });
+  cv.addEventListener('pointermove', e => { if(txDrag){ txPos(e); draw(); } });
+  cv.addEventListener('pointerup', () => { if(txDrag){ txDrag=false; txSave(); } });
+
   function b64(u8){ let s=''; const CH=0x8000; for (let i=0;i<u8.length;i+=CH) s+=String.fromCharCode.apply(null,u8.subarray(i,i+CH)); return btoa(s); }
   $('sstvTxGo').onclick = async () => {
     const [w,h]=mdims();
-    // ensure the preview reflects the latest selection
-    if ($('sstvTxSrc').value==='test') { ctx.fillStyle='#07090c'; ctx.fillRect(0,0,w,h); testCard(ctx,w,h); }
+    draw();   // composite the current picture + text overlay at the mode's dimensions
     const rgba = b64(new Uint8Array(ctx.getImageData(0,0,w,h).data.buffer));
     $('sstvTxMsg').textContent = 'Starting…';
     const r = await (await fetch('/api/sstv_tx',{method:'POST',headers:{'Content-Type':'application/json'},
