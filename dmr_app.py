@@ -2383,12 +2383,15 @@ class App:
                 self.emit("sstv", {"type": "start", "name": m["name"], "w": m["w"], "h": m["h"],
                                    "freq": self.cfg["freq"], "offset": round(self.sstv.offset)})
                 self.post_log(f"SSTV: {m['name']} picture starting (tuning error {self.sstv.offset:+.0f} Hz)", "info")
+                log(f"SSTV start: {m['name']} VIS={m.get('vis')} {m['w']}x{m['h']} nlines={self.sstv.nlines} offset={self.sstv.offset:+.0f}Hz src={self.cfg.get('sstv_audio_src')}")
             elif ev[0] == "rows":
                 _, y0, rows = ev
                 self.emit("sstv", {"type": "rows", "y0": int(y0), "n": int(len(rows)), "w": int(rows.shape[1]),
                                    "data": base64.b64encode(np.ascontiguousarray(rows, np.uint8).tobytes()).decode()})
             elif ev[0] == "end":
                 img, m = ev[1], ev[2]
+                log(f"SSTV end: {m['name']} reached line {self.sstv.line}/{self.sstv.nlines} "
+                    f"locked={getattr(self.sstv, 'locked', '?')} fails={self.sstv.fails} syncs={len(self.sstv.found)}")
                 name = time.strftime("%Y%m%d-%H%M%S") + f"-{m['name'].replace(' ', '')}-{self.cfg['freq'] / 1e6:.4f}MHz.png"
                 path = None
                 for d in (self.sstv_dir, DATA_DIR / "sstv"):
@@ -3315,10 +3318,11 @@ class App:
                     dev,
                     on_z=lambda z: self._sstv_events(self.sstv.feed(z)),
                     on_status=lambda m: self.post_log(m, "info"),
-                    on_level=lambda lvl: self.emit("sstv_rxlevel", {"level": round(lvl, 4)}))
+                    on_level=lambda lvl: self.emit("sstv_rxlevel", {"level": round(lvl, 4)}),
+                    on_err=lambda m: (log(m), self.post_log(m, "warn")))
                 name = cap.start()
                 self.sstv_radio_cap = cap
-                log(f"SSTV radio audio capturing from: {name}  (selection: {dev or 'auto'})")
+                log(f"SSTV radio audio capturing from: {name} @ {cap.sr} Hz  (selection: {dev or 'auto'})")
             except Exception as e:
                 self.post_log(f"SSTV radio audio could not start: {e}", "warn")
                 log(f"SSTV radio audio could not start: {e}")

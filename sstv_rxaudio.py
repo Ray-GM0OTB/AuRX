@@ -89,11 +89,12 @@ def _resample_to_48k(x, sr):
 
 class RadioCapture:
     """Captures mono audio from the radio and delivers 48 kHz analytic blocks to on_z()."""
-    def __init__(self, device_name, on_z, on_status=None, on_level=None):
+    def __init__(self, device_name, on_z, on_status=None, on_level=None, on_err=None):
         self.device_name = device_name
         self.on_z = on_z
         self.on_status = on_status or (lambda m: None)
         self.on_level = on_level or (lambda lvl: None)
+        self.on_err = on_err or (lambda m: None)
         self.q = queue.Queue(maxsize=64)
         self.stream = None
         self.worker = None
@@ -103,12 +104,18 @@ class RadioCapture:
         self.level = 0.0                      # last reported peak (0..1)
         self._peak = 0.0
         self._lvl_t = 0.0
+        self._over = 0                        # input-overflow count (stream can't keep up)
+        self._drop = 0                        # blocks dropped because our queue was full
+        self._diag_t = 0.0
+        self._err_t = 0.0
 
     def _cb(self, indata, frames, t, status):   # audio thread: keep it light
+        if status:
+            self._over += 1
         try:
             self.q.put_nowait(indata[:, 0].copy())
         except queue.Full:
-            pass
+            self._drop += 1
 
     def _run(self):
         while self.running:
@@ -131,8 +138,18 @@ class RadioCapture:
                 if self.sr != 48000:
                     x = _resample_to_48k(x, self.sr)
                 self.on_z(self.ana(x))
-            except Exception:
-                pass
+            except Exception as e:
+                import time as _t, traceback
+                if _t.time() - self._err_t > 2.0:     # rate-limit, but DO surface it
+                    self._err_t = _t.time()
+                    self.on_err("SSTV radio decode error: " + repr(e)
+                                + " | " + traceback.format_exc().strip().replace("\n", " | "))
+            # periodic health line: overflow / dropped-block counts expose a stalling stream
+            import time as _t2
+            if _t2.time() - self._diag_t > 3.0:
+                self._diag_t = _t2.time()
+                if self._over or self._drop:
+                    self.on_err(f"SSTV radio audio health: input_overflows={self._over} dropped_blocks={self._drop} qsize={self.q.qsize()}")
 
     def start(self):
         import sounddevice as sd
