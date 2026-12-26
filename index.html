@@ -862,7 +862,7 @@
   body.vintage .magiceye svg{display:block;width:100%;height:auto}
   body.vintage .sread{justify-content:center;gap:8px;margin-top:-2px}
   /* the moving needle pivots about the bottom hub, with a little mechanical damping */
-  .vneedle{transform-box:view-box;transform-origin:180px 168px;transition:transform .16s cubic-bezier(.2,.9,.3,1)}
+  .vneedle,.vneedle-sh{transform-box:view-box;transform-origin:180px 168px;transition:transform .16s cubic-bezier(.2,.9,.3,1)}
 </style>
 </head>
 <body>
@@ -5000,7 +5000,7 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
       <stop offset="0" stop-color="#000000" stop-opacity=".20"/><stop offset="1" stop-color="#000000" stop-opacity="0"/></linearGradient>
     <radialGradient id="vmScrew" cx="38%" cy="32%" r="72%">
       <stop offset="0" stop-color="#9aa0a6"/><stop offset=".5" stop-color="#4c5157"/><stop offset="1" stop-color="#1a1d21"/></radialGradient>
-    <filter id="vmNsh" x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx="1.5" dy="2.5" stdDeviation="2" flood-color="#000000" flood-opacity=".38"/></filter>
+    <filter id="vmNsh" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="1.3"/></filter>
   </defs>
   <rect x="2" y="2" width="356" height="184" rx="15" fill="url(#vmBezel)" stroke="#05070a" stroke-width="1.5"/>
   <rect x="6" y="6" width="348" height="176" rx="13" fill="none" stroke="#000" stroke-width="2" opacity=".35"/>
@@ -5016,7 +5016,10 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
   ${ticks}
   <text x="70" y="156" text-anchor="middle" font-size="12" letter-spacing="1.5" fill="#3a2a10" font-family="Georgia,serif">S&#8209;METER</text>
   <text x="292" y="156" text-anchor="middle" font-size="10" fill="#3a2a10" opacity=".8" font-family="Georgia,serif">dB&#181;V</text>
-  <g class="vneedle" id="vmNeedle" filter="url(#vmNsh)">
+  <g class="vneedle-sh" id="vmNeedleSh" fill="#000000" opacity=".28" filter="url(#vmNsh)">
+    <polygon points="180,23 182.4,160 180,178 177.6,160"/>
+  </g>
+  <g class="vneedle" id="vmNeedle">
     <polygon points="180,23 182.4,160 180,178 177.6,160" fill="#171b20"/>
     <polygon points="180,23 181.9,66 178.1,66" fill="#c0271f"/>
   </g>
@@ -5026,12 +5029,15 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
   <path d="M30 170 Q180 150 330 170" fill="none" stroke="#fff" stroke-width="2" opacity=".07" pointer-events="none"/>
 </svg>`;
     VINT.meter = host.querySelector('#vmNeedle');
+    VINT.meterSh = host.querySelector('#vmNeedleSh');
     updateVintageMeter(sSmooth==null?0:sPos(sSmooth));
   }
 
   window.updateVintageMeter = function(pos){
     if (!VINT.meter) return;
-    VINT.meter.style.transform = `rotate(${mAng(pos).toFixed(2)}deg)`;
+    const a = mAng(pos).toFixed(2);
+    VINT.meter.style.transform = `rotate(${a}deg)`;
+    if (VINT.meterSh) VINT.meterSh.style.transform = `translate(1.8px,2.6px) rotate(${a}deg)`;
   };
 
   // ---- magic-eye tuning indicator (EM34-style; luminous fans close in as signal rises) ----
@@ -5051,7 +5057,7 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
     const host = $('magicEye'); if (!host || host.dataset.built) return;
     host.dataset.built = '1';
     host.innerHTML =
-`<svg viewBox="0 0 100 100" xmlns="${SVGNS}" role="img" aria-label="Magic-eye tuning indicator">
+`<svg viewBox="0 -17 100 134" xmlns="${SVGNS}" role="img" aria-label="Magic-eye tuning indicator">
   <defs>
     <radialGradient id="meBez" cx="36%" cy="28%" r="85%">
       <stop offset="0" stop-color="#565b61"/><stop offset=".5" stop-color="#282b30"/><stop offset="1" stop-color="#090b0e"/></radialGradient>
@@ -5082,6 +5088,8 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
   <circle cx="47.5" cy="47.5" r="1.8" fill="#cfe9d2" opacity=".65"/>
   <circle cx="50" cy="50" r="42" fill="url(#meGlass)" pointer-events="none"/>
   <path d="M18 24 Q50 8 82 24" fill="none" stroke="#ffffff" stroke-width="2.4" opacity=".14" pointer-events="none"/>
+  <text x="50" y="-5" text-anchor="middle" font-size="12" font-weight="600" letter-spacing="1.5" fill="#e6d9bc" font-family="Georgia,'Times New Roman',serif">TUNING</text>
+  <text x="50" y="111" text-anchor="middle" font-size="12" font-weight="600" letter-spacing="2" fill="#e6d9bc" font-family="Georgia,'Times New Roman',serif">EYE</text>
 </svg>`;
     VINT.eye = host.querySelector('#meWedge');
     VINT.eyeEdge = host.querySelector('#meEdge');
