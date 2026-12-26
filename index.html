@@ -5095,7 +5095,7 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
   };
 
   // ---- vintage slide-rule frequency dial ----
-  const DW=360, halfW=168, PX_PER_STEP=21;
+  const DW=360, halfW=168, DIAL_HALFSPAN=2.5e6, DIAL_MAJOR=1e6, DIAL_MINOR=0.2e6;   // main idents 1 MHz apart
   function buildDialStrip(){
     const host = $('dialStrip'); if (!host || host.dataset.built) return;
     host.dataset.built = '1';
@@ -5122,14 +5122,15 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
     const svg = host.querySelector('svg');
     // tune by scrolling the dial
     svg.addEventListener('wheel', e => { e.preventDefault(); if (!S) return; const st = userStep() || (isFine()?100:12500); tune(S.cfg.freq + (e.deltaY<0?st:-st)); }, {passive:false});
-    // tune by dragging the dial
-    let dragging=false, lastX=0;
-    svg.addEventListener('pointerdown', e => { if(!S) return; dragging=true; lastX=e.clientX; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
+    // tune by dragging the dial (pixels map to frequency across the 1-MHz scale)
+    let dragging=false, startX=0, startFreq=0, lastT=0;
+    svg.addEventListener('pointerdown', e => { if(!S) return; dragging=true; startX=e.clientX; startFreq=S.cfg.freq; lastT=startFreq; svg.setPointerCapture(e.pointerId); e.preventDefault(); });
     svg.addEventListener('pointermove', e => {
       if(!dragging||!S) return;
       const st = userStep() || (isFine()?100:12500);
-      const dx = e.clientX - lastX, n = Math.trunc(dx / PX_PER_STEP);
-      if (n !== 0) { tune(S.cfg.freq - n*st, 0.01); lastX += n*PX_PER_STEP; }
+      let t = startFreq - ((e.clientX - startX)/halfW)*DIAL_HALFSPAN;   // drag right -> lower frequency
+      t = Math.round(t/st)*st;
+      if (t !== lastT && t > 0) { lastT = t; tune(t, 0.01); }
     });
     const end = e => { dragging=false; };
     svg.addEventListener('pointerup', end); svg.addEventListener('pointercancel', end);
@@ -5138,23 +5139,23 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
   window.updateDialStrip = function(freq){
     if (!VINT.dialTicks || !document.body.classList.contains('vintage')) return;
     if (freq==null || !isFinite(freq)) { if (S) freq = S.cfg.freq; else return; }
-    let step = userStep(); if (!step) step = (typeof isFine==='function' && isFine()) ? 100 : 12500;
-    const halfSpan = 8*step, majorStep = 4*step, minorStep = step;   // ~5 numbered ticks, well spaced
+    const halfSpan = DIAL_HALFSPAN, majorStep = DIAL_MAJOR, minorStep = DIAL_MINOR;   // main idents 1 MHz apart
     const xOf = f => 180 + (f-freq)/halfSpan*halfW;
-    const dec = Math.max(0, Math.min(2, Math.ceil(-Math.log10(majorStep/1e6))));   // show at most 2 decimal places
     let out = '';
     const lo = freq-halfSpan, hi = freq+halfSpan;
     let mf = Math.ceil(lo/minorStep)*minorStep;
     for (; mf <= hi+1; mf += minorStep) {
+      if (mf < 0) continue;
       if (Math.abs(mf/majorStep - Math.round(mf/majorStep)) < 0.001) continue;  // skip where a major sits
       const x = xOf(mf); if (x<8||x>DW-8) continue;
       out += `<line x1="${x.toFixed(1)}" y1="46" x2="${x.toFixed(1)}" y2="38" stroke="#2c1d08" stroke-width="1"/>`;
     }
     let Mf = Math.ceil(lo/majorStep)*majorStep;
     for (; Mf <= hi+1; Mf += majorStep) {
+      if (Mf < 0) continue;
       const x = xOf(Mf); if (x<10||x>DW-10) continue;
       out += `<line x1="${x.toFixed(1)}" y1="47" x2="${x.toFixed(1)}" y2="29" stroke="#201403" stroke-width="1.8"/>`;
-      out += `<text x="${x.toFixed(1)}" y="23" text-anchor="middle" font-size="11.5" font-weight="700" fill="#201403" font-family="Georgia,'Times New Roman',serif">${(Mf/1e6).toFixed(dec)}</text>`;
+      out += `<text x="${x.toFixed(1)}" y="23" text-anchor="middle" font-size="11.5" font-weight="700" fill="#201403" font-family="Georgia,'Times New Roman',serif">${Math.round(Mf/1e6)}</text>`;
     }
     out += `<text x="${DW-6}" y="68" text-anchor="end" font-size="8.5" fill="#3a2a10" font-family="Georgia,serif" opacity=".7">MHz</text>`;
     VINT.dialTicks.innerHTML = out;
