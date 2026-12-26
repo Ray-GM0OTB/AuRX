@@ -5148,7 +5148,7 @@ window.addEventListener('pagehide', () => { try { navigator.sendBeacon('/api/clo
     let step = userStep(); if (!step) step = (typeof isFine==='function' && isFine()) ? 100 : 12500;
     const halfSpan = 8*step, majorStep = 4*step, minorStep = step;   // ~5 numbered ticks, well spaced
     const xOf = f => 180 + (f-freq)/halfSpan*halfW;
-    const dec = Math.max(0, Math.min(6, Math.ceil(-Math.log10(majorStep/1e6))));
+    const dec = Math.max(0, Math.min(2, Math.ceil(-Math.log10(majorStep/1e6))));   // show at most 2 decimal places
     let out = '';
     const lo = freq-halfSpan, hi = freq+halfSpan;
     let mf = Math.ceil(lo/minorStep)*minorStep;
