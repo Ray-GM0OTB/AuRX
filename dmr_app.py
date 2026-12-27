@@ -182,7 +182,8 @@ DEFAULTS = {
     "tx_timeout": 360,         # safety cap (s); the effective cut is always at least the mode's own length
     "tx_follow": False,        # mirror the radio's VFO frequency in AuRX (reads freq over CAT)
     "tx_rig_mode": "usbd",     # set the radio's mode before TX: none / fm / usb / usbd (USB-data)
-    "sstv_audio_src": "sdr",   # SSTV receive audio source: sdr (the SDR) or radio (radio's USB sound card)
+    "sstv_audio_src": "sdr",   # legacy SSTV-only audio source (kept for back-compat; mirrors audio_in_src)
+    "audio_in_src": "sdr",     # global receive-audio source: sdr (the SDR) or radio (radio's USB sound card). Decodes audio-based modes (SSTV, FT8/FT4/WSPR, APRS) from the radio's USB sound card.
     "sstv_sdr_fm": False,      # when decoding SSTV from the SDR: False = SSB, True = FM (e.g. 2m FM SSTV)
     "sstv_radio_dev": "",      # SSTV radio-audio input device ("" = auto -> first "USB Audio CODEC"; or "idx: name")
     "sstv_radio_filter": "off", # radio-audio prefilter: off / bp1 (1000-2500) / bp2 (1100-2400) / hp (high-pass 900)
@@ -3319,25 +3320,55 @@ class App:
         save_cfg(self.cfg)
         return dict(self.sstv_tx_check(), ok=True)
 
-    def _sstv_audio_sync(self):
-        """Start/stop capturing SSTV audio from the radio's USB sound card, per sstv_audio_src + mode."""
-        want = (self.cfg.get("dsd_mode") == "sstv" and self.cfg.get("sstv_audio_src") == "radio")
+    def _radio_audio_src(self):
+        """Effective receive-audio source, honouring the legacy SSTV-only key for old configs."""
+        s = self.cfg.get("audio_in_src")
+        if s in ("sdr", "radio"):
+            return s
+        return "radio" if self.cfg.get("sstv_audio_src") == "radio" else "sdr"
+
+    # modes that can be decoded from the radio's demodulated USB audio (soundcard-style)
+    RADIO_AUDIO_MODES = ("sstv", "ft8", "ft4", "wspr", "aprs")
+
+    def _radio_on_z(self, z):
+        """Feed the radio's USB audio (delivered as the analytic signal z @ 48 kHz) to whichever
+        audio-based decoder the current mode uses — the same decoders the SDR path feeds."""
+        try:
+            mode = self.cfg.get("dsd_mode")
+            if mode == "sstv":
+                self._sstv_events(self.sstv.feed(z))
+                return
+            import numpy as _np
+            a = _np.asarray(z.real, dtype=_np.float32)       # real demodulated audio
+            freq = float(self.applied_freq if getattr(self, "applied_freq", None) else self.cfg.get("freq", 0))
+            if mode in ("ft8", "ft4", "wspr"):
+                self.digi.feed(mode, a, time.time(), freq)
+            elif mode == "aprs":
+                for fr in self.afsk.feed(a):
+                    self._aprs_frame(fr)
+        except Exception as e:
+            self.post_log(f"Radio-audio decode error: {e}", "warn")
+
+    def _radio_audio_sync(self):
+        """Start/stop capturing the radio's USB audio, per audio_in_src + mode.
+        Runs for any audio-based mode; the SDR main loop skips its own feed for those modes."""
+        want = (self._radio_audio_src() == "radio" and self.cfg.get("dsd_mode") in self.RADIO_AUDIO_MODES)
         if want and self.sstv_radio_cap is None:
             try:
                 import sounddevice  # noqa: F401
             except Exception:
-                self.post_log("SSTV radio audio needs the 'sounddevice' package", "warn")
+                self.post_log("Radio audio input needs the 'sounddevice' package", "warn")
                 return
             try:
                 ins = sstv_rxaudio.list_audio_in()
-                log("SSTV radio audio inputs: " + ("; ".join(f"{i}:{n}" for i, n in ins) or "none"))
+                log("Radio audio inputs: " + ("; ".join(f"{i}:{n}" for i, n in ins) or "none"))
             except Exception:
                 pass
             dev = self.cfg.get("sstv_radio_dev", "")      # "" = auto; else "idx: name"
             try:
                 cap = sstv_rxaudio.RadioCapture(
                     dev,
-                    on_z=lambda z: self._sstv_events(self.sstv.feed(z)),
+                    on_z=self._radio_on_z,
                     on_status=lambda m: self.post_log(m, "info"),
                     on_level=lambda lvl: self.emit("sstv_rxlevel", {"level": round(lvl, 4)}),
                     on_err=lambda m: (log(m), self.post_log(m, "warn")),
@@ -3346,10 +3377,10 @@ class App:
                               if self.cfg.get("sstv_debug_rec") else None))
                 name = cap.start()
                 self.sstv_radio_cap = cap
-                log(f"SSTV radio audio capturing from: {name} @ {cap.sr} Hz  (selection: {dev or 'auto'})")
+                log(f"Radio audio capturing from: {name} @ {cap.sr} Hz  (selection: {dev or 'auto'}, mode {self.cfg.get('dsd_mode')})")
             except Exception as e:
-                self.post_log(f"SSTV radio audio could not start: {e}", "warn")
-                log(f"SSTV radio audio could not start: {e}")
+                self.post_log(f"Radio audio could not start: {e}", "warn")
+                log(f"Radio audio could not start: {e}")
                 self.sstv_radio_cap = None
         elif not want and self.sstv_radio_cap is not None:
             try:
@@ -3357,6 +3388,9 @@ class App:
             except Exception:
                 pass
             self.sstv_radio_cap = None
+
+    def _sstv_audio_sync(self):   # back-compat alias
+        self._radio_audio_sync()
 
     # ---------------- SSTV transmit
     def sstv_tx_check(self):
@@ -4098,8 +4132,8 @@ class App:
                 self.sstv_radio_cap.set_prefilter(self.cfg.get("sstv_radio_filter", "off"))   # live, no reopen
             except Exception:
                 pass
-        if any(k in changes for k in ("dsd_mode", "sstv_audio_src", "sstv_radio_dev")):
-            self._sstv_audio_sync()                 # start/stop radio-audio capture for SSTV
+        if any(k in changes for k in ("dsd_mode", "sstv_audio_src", "audio_in_src", "sstv_radio_dev")):
+            self._radio_audio_sync()                # start/stop radio-audio capture for the current mode
         if not internal:
             save_cfg(self.cfg)
         if any(k in changes for k in ("web_aprs", "web_ais", "web_mesh", "web_adsb", "web_sonde", "web_radius", "aisstream_key", "locator", "callsign")):
@@ -4433,6 +4467,9 @@ class App:
                     xi = np.round(np.clip(x.imag, -1.0, 1.0) * 128.0) * (1.0 / 128.0)
                     x = (xr + 1j * xi).astype(np.complex64)
                 mode = self.cfg.get("dsd_mode")
+                # when the receive audio comes from the radio's USB sound card, the radio-audio
+                # capture thread feeds these decoders instead of the SDR path
+                radio_audio = (self._radio_audio_src() == "radio" and mode in self.RADIO_AUDIO_MODES)
                 fm = mode in ANALOG_MODES or mode in ("aprs",) + DIGI_MODES     # analog: squelch applies (not FreeDV: it has its own)
                 dmode = "digi" if mode in DIGI_MODES + ("freedv",) else mode
                 demod.set_mode(dmode if dmode in ANALOG_MODES else "fm")
@@ -4493,7 +4530,7 @@ class App:
                             self.emit("sstv", {"type": "status", "text": self.sstv.status})
                         else:
                             self._sstv_events(self.sstv.start_manual(fc))
-                    if self.cfg.get("sstv_audio_src") != "radio":        # radio-audio path feeds the decoder itself
+                    if not radio_audio:                                  # radio-audio path feeds the decoder itself
                         self._sstv_events(self.sstv.feed(demod.last_sstv))
                 elif mode == "ais":
                     if self.aisdec is None or self.aisdec.fs_in != demod.fs1:
@@ -4557,14 +4594,16 @@ class App:
                     for fr in self.lora.feed(demod.last_wide):
                         self._mesh_frame(fr)
                 elif mode in DIGI_MODES:
-                    self.digi.feed(mode, demod.last_digi, time.time(), cur_freq)
+                    if not radio_audio:                   # radio-audio capture feeds digi itself
+                        self.digi.feed(mode, demod.last_digi, time.time(), cur_freq)
                     if last_data - digi_sent > 1.0:
                         digi_sent = last_data
                         self.emit("digi_status", self.digi.status)
                 elif mode == "aprs":
-                    self._aprs_afc(demod, pcm)
-                    for fr in self.afsk.feed(pcm.astype(np.float32)):
-                        self._aprs_frame(fr)
+                    if not radio_audio:                   # radio-audio capture feeds AFSK itself
+                        self._aprs_afc(demod, pcm)
+                        for fr in self.afsk.feed(pcm.astype(np.float32)):
+                            self._aprs_frame(fr)
                 elif mode == "wfm":
                     try:
                         if self.fmbc is None or abs(self.fmbc.fs - demod.fs1) > 1:

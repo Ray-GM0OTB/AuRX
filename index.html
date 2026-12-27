@@ -867,6 +867,12 @@
         <option value="dmr">DMR</option><option value="dstar">D-STAR</option><option value="ysf">Fusion (C4FM)</option><option value="m17">M17</option><option value="dpmr">dPMR</option><option value="p25">P25</option><option value="nxdn48">NXDN48</option><option value="nxdn96">NXDN96</option><option value="am">AM</option><option value="sam">AM (sync)</option><option value="usb">USB</option><option value="lsb">LSB</option><option value="cw">CW</option><option value="rtty">RTTY</option><option value="sstv">SSTV</option><option value="aprs">APRS</option><option value="ft8">FT8</option><option value="ft4">FT4</option><option value="wspr">WSPR</option><option value="meshcore">MeshCore</option><option value="ais">AIS</option><option value="adsb">ADS-B</option><option value="acars">ACARS</option><option value="tetra">TETRA</option><option value="pocsag">POCSAG</option><option value="mpt1327">MPT1327</option><option value="sonde">Radiosonde</option><option value="freedv">FreeDV</option>
         <option value="auto">Auto</option><option value="fm">FM</option><option value="wfm">FM Broadcast</option>
       </select><span class="autotag" id="autoTag"></span></label>
+    <label class="pill" id="audioInWrap" style="display:flex;align-items:center;gap:6px;padding:1px 4px 1px 9px" title="Receive audio from the SDR, or from a connected radio's USB sound card. Audio-based modes (SSTV, FT8/FT4/WSPR, APRS) decode from the radio audio; digital-voice and IQ data modes still need the SDR.">Audio in
+      <select id="audioInSrc" class="modesel hdr"><option value="sdr">SDR</option><option value="radio">Radio USB</option></select></label>
+    <label class="pill" id="audioInDevWrap" style="display:none;align-items:center;gap:6px;padding:1px 4px 1px 9px" title="Which USB sound input to decode from. Pick the IC-9700 if several 'USB Audio CODEC' devices are listed.">Input
+      <select id="audioInDev" class="modesel hdr"><option value="">Auto (USB Audio CODEC)</option></select></label>
+    <label class="pill" id="audioInFilterWrap" style="display:none;align-items:center;gap:6px;padding:1px 4px 1px 9px" title="Prefilter the radio audio before decoding.">Filter
+      <select id="audioInFilter" class="modesel hdr"><option value="off">Off</option><option value="bp1">BP 1000–2500</option><option value="bp2">BP 1100–2400</option><option value="hp">HP 900</option></select></label>
     <span class="pill" id="statusMsg">Stopped</span>
     <span class="pill cpupill" id="cpuPill" title="DSP load: share of real time the receiver spends processing. Over 100% means it cannot keep up (audio/decoding will stutter).">
       <span class="cpulabel">DSP</span>
@@ -4017,9 +4023,9 @@ let sstvLoaded = false, sstvSlant = 1.0;
 function renderSstv(){
   const on = !!S && S.cfg.dsd_mode === 'sstv';
   document.body.classList.toggle('sstv', on);
-  if (on && S.cfg.sstv_audio_src && $('sstvAudioSrc').value !== S.cfg.sstv_audio_src)
-    $('sstvAudioSrc').value = S.cfg.sstv_audio_src;
-  if (on) { const r = (S.cfg.sstv_audio_src === 'radio');
+  if (on && $('sstvAudioSrc').value !== effAudioIn())
+    $('sstvAudioSrc').value = effAudioIn();
+  if (on) { const r = (effAudioIn() === 'radio');
     $('sstvRxMeter').style.display = r ? 'inline-block' : 'none';
     $('sstvRadioDevWrap').style.display = r ? 'inline-flex' : 'none';
     $('sstvRadioFilterWrap').style.display = r ? 'inline-flex' : 'none';
@@ -4033,15 +4039,29 @@ function renderSstv(){
 async function loadRadioInputs(){
   try {
     const r = await (await fetch('/api/audio_inputs')).json();
-    const sel = $('sstvRadioDev'); const cur = (S && S.cfg.sstv_radio_dev) || '';
-    sel.innerHTML = '<option value="">Auto (USB Audio CODEC)</option>'
+    const cur = (S && S.cfg.sstv_radio_dev) || '';
+    const opts = '<option value="">Auto (USB Audio CODEC)</option>'
       + (r.inputs || []).map(d => `<option value="${d.id}: ${d.name.replace(/"/g,'')}">${d.id}: ${d.name}</option>`).join('');
-    // keep the saved selection if it still matches a listed device
-    sel.value = cur;
-    if (sel.value !== cur) sel.value = '';
-    $('sstvRadioDevWrap').title = r.active ? ('Decoding from: ' + r.active + '. Pick the IC-9700 if several are listed.')
-                                          : 'Which USB sound input to decode from. Pick the IC-9700 if several are listed.';
+    for (const id of ['sstvRadioDev', 'audioInDev']) {
+      const sel = $(id); if (!sel) continue;
+      sel.innerHTML = opts; sel.value = cur; if (sel.value !== cur) sel.value = '';
+    }
+    const t = r.active ? ('Decoding from: ' + r.active + '. Pick the IC-9700 if several are listed.')
+                       : 'Which USB sound input to decode from. Pick the IC-9700 if several are listed.';
+    if ($('sstvRadioDevWrap')) $('sstvRadioDevWrap').title = t;
+    if ($('audioInDevWrap')) $('audioInDevWrap').title = t;
   } catch(e){}
+}
+// global receive-audio source (SDR / Radio USB) shown for every mode
+function effAudioIn(){ return (S && (S.cfg.audio_in_src || (S.cfg.sstv_audio_src === 'radio' ? 'radio' : 'sdr'))) || 'sdr'; }
+function syncAudioInUI(){
+  if (!S) return;
+  const r = effAudioIn() === 'radio';
+  if ($('audioInSrc').value !== (r ? 'radio' : 'sdr')) $('audioInSrc').value = r ? 'radio' : 'sdr';
+  $('audioInDevWrap').style.display = r ? 'flex' : 'none';
+  $('audioInFilterWrap').style.display = r ? 'flex' : 'none';
+  if (S.cfg.sstv_radio_filter) $('audioInFilter').value = S.cfg.sstv_radio_filter;
+  if (r) loadRadioInputs();
 }
 async function loadSstvGallery(){
   try {
@@ -4122,9 +4142,13 @@ $('sstvLbDel').onclick = async () => {
 };
 // ---- controls
 $('btnSstvOpen').onclick = () => post('/api/sstv_open', {});
-$('sstvAudioSrc').onchange = () => { const r=$('sstvAudioSrc').value==='radio'; post('/api/settings', { sstv_audio_src: $('sstvAudioSrc').value }); $('sstvRxMeter').style.display = r ? 'inline-block' : 'none'; $('sstvRadioDevWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvRadioFilterWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvSdrModeWrap').style.display = r ? 'none' : 'inline-flex'; if (r) loadRadioInputs(); };
+$('sstvAudioSrc').onchange = () => { const v=$('sstvAudioSrc').value, r=v==='radio'; post('/api/settings', { audio_in_src: v, sstv_audio_src: v }); $('sstvRxMeter').style.display = r ? 'inline-block' : 'none'; $('sstvRadioDevWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvRadioFilterWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvRxModeWrap').style.display = r ? 'inline-flex' : 'none'; $('sstvSdrModeWrap').style.display = r ? 'none' : 'inline-flex'; if (r) loadRadioInputs(); };
 $('sstvRadioDev').onchange = () => { post('/api/settings', { sstv_radio_dev: $('sstvRadioDev').value }); setTimeout(loadRadioInputs, 400); };
 $('sstvRadioFilter').onchange = () => post('/api/settings', { sstv_radio_filter: $('sstvRadioFilter').value });
+// global Audio-in control (every mode)
+$('audioInSrc').onchange = () => { const v=$('audioInSrc').value, r=v==='radio'; post('/api/settings', { audio_in_src: v, sstv_audio_src: v }); $('audioInDevWrap').style.display = r ? 'flex' : 'none'; $('audioInFilterWrap').style.display = r ? 'flex' : 'none'; if (r) loadRadioInputs(); };
+$('audioInDev').onchange = () => { post('/api/settings', { sstv_radio_dev: $('audioInDev').value }); setTimeout(loadRadioInputs, 400); };
+$('audioInFilter').onchange = () => post('/api/settings', { sstv_radio_filter: $('audioInFilter').value });
 $('sstvSdrMode').onchange = () => post('/api/settings', { sstv_sdr_fm: $('sstvSdrMode').value === 'fm' });
 $('sstvRxMode').onchange = async () => { try { const r = await (await fetch('/api/rig_set_mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('sstvRxMode').value})})).json(); if(!r.ok) console.warn('Radio mode:', r.error); } catch(e){} };
 function sstvApplyMode(){ const v = $('sstvModeSel').value; post('/api/sstv_manual', { code: v === 'auto' ? 'cancel' : +v }); }
@@ -4375,6 +4399,7 @@ function onFm(d){
   $('rdsGroups').textContent = r.groups || 0;
 }
 function renderDecPanel(){
+  syncAudioInUI();
   syncWebBoxes();
   renderFmbc();
   renderFdv();
