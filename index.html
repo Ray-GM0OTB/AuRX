@@ -1114,10 +1114,10 @@
           <span id="sstvTune" class="sstvtune" title="Tuning error measured from the VIS leader and sync tones. Aim for 0 Hz — adjust the dial or RIT to centre it.">—</span>
           <span class="spacer"></span>
           <span class="sstvctl">
-            <label title="Force-start a decode when the VIS header was missed or arrived corrupted">Manual
+            <label title="Auto recognises the SSTV mode from the VIS header. Pick a specific mode to force-decode when the header was missed or arrived corrupted.">Mode
               <select id="sstvModeSel" class="spansel"></select></label>
-            <button class="btn sm" id="btnSstvDecode" title="Start decoding the selected mode from now">Decode</button>
-            <button class="btn sm ghost" id="btnSstvCancel" title="Abandon the current decode and wait for the next VIS">Cancel</button>
+            <button class="btn sm" id="btnSstvDecode" title="Apply the selected mode now (Auto = recognise from the VIS header)">Decode</button>
+            <button class="btn sm ghost" id="btnSstvCancel" title="Abandon the current decode and return to Auto (wait for the next VIS)">Cancel</button>
             <span class="sstvslant" title="Straighten a slanted picture by trimming the line length (clock-error correction). Auto-slant is always on; this is a manual nudge.">Slant
               <button class="btn sm" id="sstvSlantDn">‹</button><span id="sstvSlantV">0</span><button class="btn sm" id="sstvSlantUp">›</button></span>
             <label class="sstvsrc" title="Decode from the SDR, or from the connected radio's USB audio">Audio
@@ -1136,7 +1136,7 @@
           </span></h2>
         <div class="sstvbody">
           <div class="sstvview"><canvas id="sstvCanvas" width="320" height="256"></canvas>
-            <div class="hint" id="sstvHint">Tune to an SSTV frequency (e.g. 14.230 MHz USB). Pictures start automatically from their VIS code — Martin (M1–M4), Scottie (S1/S2/DX), Wraase SC2-120/180, Robot, PD (incl. PD290) and Pasokon P3/P5/P7. Missed the header? Pick the mode under <b>Manual</b> and hit Decode. Finished pictures are saved to Pictures › AuRX SSTV.</div></div>
+            <div class="hint" id="sstvHint">Tune to an SSTV frequency (e.g. 14.230 MHz USB). Pictures start automatically from their VIS code — Martin (M1–M4), Scottie (S1/S2/DX), Wraase SC2-120/180, Robot, PD (incl. PD290) and Pasokon P3/P5/P7. The <b>Mode</b> selector is on <b>Auto</b> by default and recognises the mode from the VIS header; if the header was missed, pick the mode there to force-decode. Finished pictures are saved to Pictures › AuRX SSTV.</div></div>
           <div class="sstvgal" id="sstvGal"></div>
         </div>
       </div>
@@ -4047,7 +4047,7 @@ async function loadSstvGallery(){
   try {
     const r = await (await fetch('/api/sstv_list')).json();
     if (r.modes && !$('sstvModeSel').options.length)
-      $('sstvModeSel').innerHTML = r.modes.map(m => `<option value="${m.code}">${m.name}</option>`).join('');
+      $('sstvModeSel').innerHTML = '<option value="auto">Auto (detect from VIS)</option>' + r.modes.map(m => `<option value="${m.code}">${m.name}</option>`).join('');
     $('sstvGal').innerHTML = '';
     for (const f of r.files) addThumb(f, false);
     $('sstvMode').textContent = r.status;
@@ -4127,8 +4127,10 @@ $('sstvRadioDev').onchange = () => { post('/api/settings', { sstv_radio_dev: $('
 $('sstvRadioFilter').onchange = () => post('/api/settings', { sstv_radio_filter: $('sstvRadioFilter').value });
 $('sstvSdrMode').onchange = () => post('/api/settings', { sstv_sdr_fm: $('sstvSdrMode').value === 'fm' });
 $('sstvRxMode').onchange = async () => { try { const r = await (await fetch('/api/rig_set_mode',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:$('sstvRxMode').value})})).json(); if(!r.ok) console.warn('Radio mode:', r.error); } catch(e){} };
-$('btnSstvDecode').onclick = () => post('/api/sstv_manual', { code: +$('sstvModeSel').value });
-$('btnSstvCancel').onclick = () => post('/api/sstv_manual', { code: 'cancel' });
+function sstvApplyMode(){ const v = $('sstvModeSel').value; post('/api/sstv_manual', { code: v === 'auto' ? 'cancel' : +v }); }
+$('btnSstvDecode').onclick = sstvApplyMode;
+$('sstvModeSel').onchange = sstvApplyMode;   // selecting Auto resumes VIS auto-recognition immediately
+$('btnSstvCancel').onclick = () => { $('sstvModeSel').value = 'auto'; post('/api/sstv_manual', { code: 'cancel' }); };
 function nudgeSlant(dir){ const s = Math.max(0.97, Math.min(1.03, sstvSlant + dir * 0.001)); setSlantLabel(s); post('/api/sstv_slant', { slant: s }); }
 $('sstvSlantUp').onclick = () => nudgeSlant(1);
 $('sstvSlantDn').onclick = () => nudgeSlant(-1);
