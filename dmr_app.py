@@ -5252,24 +5252,36 @@ def _win_browser():
 
 
 def open_window(url):
-    chrome = "/Applications/Google Chrome.app"
     prof = DATA_DIR / "window"
     # Open maximized (fills the screen) so the window is never cramped and adapts to any monitor.
     # It stays fully resizable - the user can drag it to any size afterwards. A large --window-size
     # is passed too as a fallback for the rare case a browser ignores --start-maximized.
     size = ["--start-maximized", "--window-size=1600,1000"]
+    # Flags for a clean single app window: no first-run wizard, no default-browser prompt, and no
+    # extra "What's New" / sign-in / sync promo tab that Chrome otherwise opens (the stray Google page).
+    clean = ["--no-first-run", "--no-default-browser-check", "--no-service-autorun", "--disable-sync",
+             "--disable-features=ChromeWhatsNewUI,SigninPromo,PrivacySandboxSettings4"]
     if IS_WIN:
         b = _win_browser()
         if b:
             # app-mode window with its own profile, so it is a separate window that closes cleanly
-            subprocess.Popen([b, f"--app={url}", f"--user-data-dir={prof}",
-                              "--no-first-run", "--no-default-browser-check"] + size, **NOWIN)
+            subprocess.Popen([b, f"--app={url}", f"--user-data-dir={prof}"] + clean + size, **NOWIN)
         else:
             webbrowser.open(url)
-    elif sys.platform == "darwin" and os.path.isdir(chrome):
-        # app-mode window with its own profile, no tabs or address bar
-        subprocess.Popen(["open", "-na", chrome, "--args", f"--app={url}", f"--user-data-dir={prof}",
-                          "--no-first-run", "--no-default-browser-check"] + size)
+    elif sys.platform == "darwin":
+        # Launch the Chrome binary directly rather than via `open -na`: when the user's main Chrome is
+        # already running, `open` can ignore --user-data-dir/--app and just pop a normal window on their
+        # Google homepage. The binary honours the separate profile and opens only the app window.
+        bins = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+                os.path.expanduser("~/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")]
+        chrome_bin = next((b for b in bins if os.path.isfile(b)), None)
+        if chrome_bin:
+            subprocess.Popen([chrome_bin, f"--app={url}", f"--user-data-dir={prof}"] + clean + size)
+        elif os.path.isdir("/Applications/Google Chrome.app"):
+            subprocess.Popen(["open", "-na", "/Applications/Google Chrome.app", "--args",
+                              f"--app={url}", f"--user-data-dir={prof}"] + clean + size)
+        else:
+            webbrowser.open(url)
     else:
         webbrowser.open(url)
 
