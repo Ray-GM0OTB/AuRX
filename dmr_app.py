@@ -541,8 +541,14 @@ class SoapySource:
         self.dev.setSampleRate(SOAPY_SDR_RX, 0, want)
         self.rate = float(self.dev.getSampleRate(SOAPY_SDR_RX, 0))
         log(f"sample rates offered: {rates} -> requested {want}, device reports {self.rate}")
-        if abs(self.rate / AUDIO_RATE - round(self.rate / AUDIO_RATE)) > 1e-9:
+        ratio = self.rate / AUDIO_RATE
+        # The Pluto's AD936x clock lands ~1 Hz off an exact 48 kHz multiple (e.g. 767999 for 768000).
+        # That is ~1 ppm - inaudible - so accept it and treat it as the clean multiple for the 48 kHz pipeline.
+        tol = 0.05 if self.is_pluto else 1e-9
+        if abs(ratio - round(ratio)) > tol:
             raise RuntimeError(f"device is running at {self.rate} S/s, which is not a multiple of 48 kHz")
+        if self.is_pluto:
+            self.rate = round(ratio) * float(AUDIO_RATE)
         # IF bandwidth wide enough to pass the offset channel
         try:
             bws = [float(b) for b in self.dev.listBandwidths(SOAPY_SDR_RX, 0)]
@@ -3778,11 +3784,14 @@ class App:
         try:
             import SoapySDR
             cur = self.cfg.get("device", "")
-            out = []
+            out, seen = [], set()
             for d in SoapySDR.Device.enumerate("driver=plutosdr"):
                 kw = {k: d[k] for k in d.keys()}
                 uri = kw.get("uri", "")
                 dev = "driver=plutosdr" + (f",uri={uri}" if uri else "")
+                if dev in seen:
+                    continue                       # Pluto reports usb: and ip:pluto.local. twice - list each once
+                seen.add(dev)
                 in_use = bool(self.running and isinstance(self.src, SoapySource)
                               and "plutosdr" in str(cur).lower())
                 out.append({"device": dev, "label": "PlutoSDR" + (f" · {uri}" if uri else " (ADALM-Pluto)"),
