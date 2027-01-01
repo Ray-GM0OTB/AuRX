@@ -2333,7 +2333,7 @@ async function loadSdrDevices(){
   sel.innerHTML = '<option value="">Looking for receivers…</option>';
   let r;
   try { r = await fetch('/api/sdr_devices').then(x => x.json()); } catch(e) { r = {ok: false, error: String(e), devices: []}; }
-  const opts = [{device: 'driver=sdrplay', label: 'First SDRplay RSP found (any)'}, {device: 'driver=rtlsdr', label: 'First RTL-SDR dongle found (any)'}, {device: 'driver=rtlsdr,model=nesdr', label: 'Nooelec NESDR SMArt (first one found)'}].concat(r.devices || []);
+  const opts = [{device: 'driver=sdrplay', label: 'First SDRplay RSP found (any)'}, {device: 'driver=rtlsdr', label: 'First RTL-SDR dongle found (any)'}, {device: 'driver=rtlsdr,model=nesdr', label: 'Nooelec NESDR SMArt (first one found)'}, {device: 'driver=plutosdr', label: 'PlutoSDR (ADALM-Pluto, USB)'}, {device: 'driver=plutosdr,uri=ip:192.168.2.1', label: 'PlutoSDR (network 192.168.2.1)'}].concat(r.devices || []);
   if (cur && !opts.some(o => o.device === cur)) opts.push({device: cur, label: 'Custom: ' + cur});
   sel.innerHTML = opts.map(o => `<option value="${esc(o.device)}">${esc(o.label)}${o.in_use ? ' — in use by AuRX now' : o.present === false ? ' — not found (unplugged, or another app has it)' : ''}</option>`).join('');
   sel.value = cur || 'driver=sdrplay';

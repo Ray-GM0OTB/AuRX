@@ -516,6 +516,7 @@ class SoapySource:
         from SoapySDR import SOAPY_SDR_RX, SOAPY_SDR_CF32
         self.S, self.RX = SoapySDR, SOAPY_SDR_RX
         self.dev = SoapySDR.Device(cfg["device"])
+        self.is_pluto = "plutosdr" in str(cfg.get("device", "")).lower()
         self.name = self.dev.getHardwareKey()
         ser = dict(kv.split("=", 1) for kv in str(cfg["device"]).split(",") if "=" in kv).get("serial")
         if ser:
@@ -532,6 +533,10 @@ class SoapySource:
         if wide > 768_000:
             # wide spans and ADS-B: SoapySDRPlay3 takes any rate from 2 MS/s up, though it lists only a few
             want = wide
+        if self.is_pluto:
+            # ADALM-Pluto (AD936x) takes a continuous rate range; 768 kS/s = 16x 48 kHz and suits the
+            # narrowband transponder. Override the SDRplay-oriented selection above.
+            want = 768_000.0
         self.want_rate = want
         self.dev.setSampleRate(SOAPY_SDR_RX, 0, want)
         self.rate = float(self.dev.getSampleRate(SOAPY_SDR_RX, 0))
@@ -3760,11 +3765,31 @@ class App:
                              "in_use": bool(using_rtl and getattr(self.src, "args", "") == dev), "kind": "rtl"})
         except Exception as e:
             rtl_err = str(e)
-        devs = rsps + rtls
+        plutos = self._pluto_devices()
+        devs = rsps + rtls + plutos
         log(f"SDR devices: {[v['label'] for v in devs]}" + (f"; RTL-SDR: {rtl_err}" if rtl_err else ""))
         if not devs and err:
             return {"ok": False, "error": err, "devices": [], "current": cur}
         return {"ok": True, "devices": devs, "current": cur, "note": err or ""}
+
+    def _pluto_devices(self):
+        """Connected ADALM-Pluto SDRs via SoapySDR (SoapyPlutoSDR). Empty if the module isn't
+        installed or none is connected - never raises, so it can't break device listing."""
+        try:
+            import SoapySDR
+            cur = self.cfg.get("device", "")
+            out = []
+            for d in SoapySDR.Device.enumerate("driver=plutosdr"):
+                kw = {k: d[k] for k in d.keys()}
+                uri = kw.get("uri", "")
+                dev = "driver=plutosdr" + (f",uri={uri}" if uri else "")
+                in_use = bool(self.running and isinstance(self.src, SoapySource)
+                              and "plutosdr" in str(cur).lower())
+                out.append({"device": dev, "label": "PlutoSDR" + (f" · {uri}" if uri else " (ADALM-Pluto)"),
+                            "serial": uri, "present": True, "kind": "pluto", "in_use": in_use})
+            return out
+        except Exception:
+            return []
 
     def _rsp_devices(self):
         """(RSP list, error text) - the SDRplay part of sdr_devices()."""
