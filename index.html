@@ -868,7 +868,7 @@
         <option value="auto">Auto</option><option value="fm">FM</option><option value="wfm">FM Broadcast</option>
       </select><span class="autotag" id="autoTag"></span></label>
     <label class="pill" id="audioInWrap" style="display:flex;align-items:center;gap:6px;padding:1px 4px 1px 9px" title="Receive audio from the SDR, or from a connected radio's USB sound card. Audio-based modes (SSTV, FT8/FT4/WSPR, APRS) decode from the radio audio; digital-voice and IQ data modes still need the SDR.">Audio in
-      <select id="audioInSrc" class="modesel hdr"><option value="sdr">SDR</option><option value="radio">Radio USB</option></select></label>
+      <select id="audioInSrc" class="modesel hdr"><option value="sdr">SDR</option><option value="radio">Radio USB</option><option value="blackhole">BlackHole 2ch</option></select></label>
     <label class="pill" id="audioInDevWrap" style="display:none;align-items:center;gap:6px;padding:1px 4px 1px 9px" title="Which USB sound input to decode from. Pick the IC-9700 if several 'USB Audio CODEC' devices are listed.">Input
       <select id="audioInDev" class="modesel hdr"><option value="">Auto (USB Audio CODEC)</option></select></label>
     <label class="pill" id="audioInFilterWrap" style="display:none;align-items:center;gap:6px;padding:1px 4px 1px 9px" title="Prefilter the radio audio before decoding.">Filter
@@ -4052,13 +4052,17 @@ async function loadRadioInputs(){
     if ($('audioInDevWrap')) $('audioInDevWrap').title = t;
   } catch(e){}
 }
-// global receive-audio source (SDR / Radio USB) shown for every mode
+// global receive-audio source (SDR / Radio USB / BlackHole 2ch) shown for every mode
 function effAudioIn(){ return (S && (S.cfg.audio_in_src || (S.cfg.sstv_audio_src === 'radio' ? 'radio' : 'sdr'))) || 'sdr'; }
+function audioInSel(){   // which dropdown entry to show: blackhole is the radio path pinned to the BlackHole device
+  if (effAudioIn() !== 'radio') return 'sdr';
+  return /blackhole/i.test((S && S.cfg.sstv_radio_dev) || '') ? 'blackhole' : 'radio';
+}
 function syncAudioInUI(){
   if (!S) return;
-  const r = effAudioIn() === 'radio';
-  if ($('audioInSrc').value !== (r ? 'radio' : 'sdr')) $('audioInSrc').value = r ? 'radio' : 'sdr';
-  $('audioInDevWrap').style.display = r ? 'flex' : 'none';
+  const sel = audioInSel(), r = sel !== 'sdr';
+  if ($('audioInSrc').value !== sel) $('audioInSrc').value = sel;
+  $('audioInDevWrap').style.display = (sel === 'radio') ? 'flex' : 'none';   // BlackHole pins the device, so hide the picker
   $('audioInFilterWrap').style.display = r ? 'flex' : 'none';
   if (S.cfg.sstv_radio_filter) $('audioInFilter').value = S.cfg.sstv_radio_filter;
   if (r) loadRadioInputs();
@@ -4146,7 +4150,16 @@ $('sstvAudioSrc').onchange = () => { const v=$('sstvAudioSrc').value, r=v==='rad
 $('sstvRadioDev').onchange = () => { post('/api/settings', { sstv_radio_dev: $('sstvRadioDev').value }); setTimeout(loadRadioInputs, 400); };
 $('sstvRadioFilter').onchange = () => post('/api/settings', { sstv_radio_filter: $('sstvRadioFilter').value });
 // global Audio-in control (every mode)
-$('audioInSrc').onchange = () => { const v=$('audioInSrc').value, r=v==='radio'; post('/api/settings', { audio_in_src: v, sstv_audio_src: v }); $('audioInDevWrap').style.display = r ? 'flex' : 'none'; $('audioInFilterWrap').style.display = r ? 'flex' : 'none'; if (r) loadRadioInputs(); };
+$('audioInSrc').onchange = () => {
+  const v=$('audioInSrc').value;
+  if (v === 'sdr') { post('/api/settings', { audio_in_src: 'sdr', sstv_audio_src: 'sdr' }); }
+  else if (v === 'blackhole') { post('/api/settings', { audio_in_src: 'radio', sstv_audio_src: 'radio', sstv_radio_dev: 'BlackHole' }); }
+  else { post('/api/settings', { audio_in_src: 'radio', sstv_audio_src: 'radio' }); }   // Radio USB (device picked separately)
+  const r = v !== 'sdr';
+  $('audioInDevWrap').style.display = (v === 'radio') ? 'flex' : 'none';
+  $('audioInFilterWrap').style.display = r ? 'flex' : 'none';
+  if (r) loadRadioInputs();
+};
 $('audioInDev').onchange = () => { post('/api/settings', { sstv_radio_dev: $('audioInDev').value }); setTimeout(loadRadioInputs, 400); };
 $('audioInFilter').onchange = () => post('/api/settings', { sstv_radio_filter: $('audioInFilter').value });
 $('sstvSdrMode').onchange = () => post('/api/settings', { sstv_sdr_fm: $('sstvSdrMode').value === 'fm' });
